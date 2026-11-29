@@ -131,25 +131,25 @@
             <a class="stat-card stat-link" href="#" data-page="events">
               <div class="stat-top"><span>Eventos cadastrados</span><span class="stat-icon"><i class="bi bi-calendar-event"></i></span></div>
               <strong id="statEvents">0</strong>
-              <small class="stat-link-text">Ver eventos <i class="bi bi-arrow-right"></i></small>
+              <small>Seus eventos na plataforma</small>
             </a>
             <!-- Card clicável: atalho para a tela de participantes -->
             <a class="stat-card stat-link" href="#" data-page="participants">
               <div class="stat-top"><span>Participantes</span><span class="stat-icon"><i class="bi bi-people"></i></span></div>
               <strong id="statParticipants">0</strong>
-              <small class="stat-link-text">Ver participantes <i class="bi bi-arrow-right"></i></small>
+              <small>Pessoas cadastradas</small>
             </a>
             <!-- Card clicável: atalho para a tela de inscrições -->
             <a class="stat-card stat-link" href="#" data-page="registrations">
               <div class="stat-top"><span>Inscrições ativas</span><span class="stat-icon"><i class="bi bi-ticket-perforated"></i></span></div>
               <strong id="statRegistrations">0</strong>
-              <small class="stat-link-text">Ver inscrições <i class="bi bi-arrow-right"></i></small>
+              <small>Confirmadas e pendentes</small>
             </a>
             <!-- Card clicável: atalho para a tela de relatórios -->
             <a class="stat-card stat-link" href="#" data-page="reports">
               <div class="stat-top"><span>Arrecadação prevista</span><span class="stat-icon"><i class="bi bi-currency-dollar"></i></span></div>
               <strong id="statRevenue">R$ 0,00</strong>
-              <small class="stat-link-text">Ver relatórios <i class="bi bi-arrow-right"></i></small>
+              <small>Com base nas inscrições</small>
             </a>
           </div>
 
@@ -210,7 +210,7 @@
             <div>
               <span class="eyebrow">BASE DE CONTATOS</span>
               <h1>Participantes</h1>
-              <p>Consulte e gerencie as pessoas cadastradas.</p>
+              <p>Cadastre as pessoas aqui e inscreva cada uma nos eventos.</p>
             </div>
             <button class="btn btn-primary" type="button" data-open="participant"><i class="bi bi-plus-lg"></i> Novo participante</button>
           </div>
@@ -218,7 +218,7 @@
             <div class="table-wrap">
               <table id="participantsTable" class="display">
                 <thead>
-                  <tr><th>Participante</th><th>CPF</th><th>E-mail</th><th>Telefone</th><th>Evento</th><th>Ações</th></tr>
+                  <tr><th>Participante</th><th>CPF</th><th>E-mail</th><th>Telefone</th><th>Inscrições</th><th>Ações</th></tr>
                 </thead>
                 <tbody id="participantsBody"></tbody>
               </table>
@@ -491,10 +491,6 @@
         <div class="field full">
           <label for="participantEmail">E-mail</label>
           <input id="participantEmail" type="email" required>
-        </div>
-        <div class="field full">
-          <label for="participantEvent">Evento</label>
-          <select id="participantEvent" required></select>
         </div>
       </div>
       <div class="modal-actions">
