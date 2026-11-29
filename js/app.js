@@ -22,43 +22,80 @@
 /* ---------- 1. Dados de exemplo e armazenamento ---------- */
 
 // Nome da "gaveta" do localStorage onde guardamos todos os dados
-const STORAGE_KEY = "eventhub_db_v3";
+const STORAGE_KEY = "eventhub_db_v4";
 
 // Credenciais fixas do login de demonstração
 const DEMO_EMAIL = "admin@eventhub.com";
 const DEMO_PASSWORD = "123456";
 
 // Dados iniciais, usados na primeira vez que o sistema abre.
-// As datas são calculadas a partir de hoje para os eventos estarem sempre no futuro.
+// Eles cobrem TODOS os cenários do sistema, para a demonstração:
+// - eventos publicado, rascunho, finalizado, lotado e em data de feriado;
+// - inscrições confirmadas, pendentes, na lista de espera, canceladas e reativadas;
+// - presença (check-in) feita, falta (no-show) e certificado disponível;
+// - participante em vários eventos e participante sem inscrição;
+// - palestrante sem evento e atividade sem palestrante.
+// As datas são calculadas a partir de hoje, para a demonstração funcionar em qualquer dia.
 function createSampleData() {
   return {
     events: [
-      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", cep: "89010-000", location: "Centro de Inovação", city: "Blumenau, SC", latitude: -26.9194, longitude: -49.0661, capacity: 180, price: 49.9, status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: null },
+      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", cep: "89010-000", location: "Centro de Inovação", city: "Blumenau, SC", latitude: -26.9194, longitude: -49.0661, capacity: 180, price: 49.9, status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: { description: "céu limpo", min: 18, max: 27, date: addDays(3) } },
       { id: 2, name: "Design Experience", category: "Design", date: addDays(10), time: "14:00", cep: "", location: "Centro de Convenções", city: "Florianópolis, SC", latitude: -27.5954, longitude: -48.548, capacity: 120, price: 35, status: "Publicado", description: "Criatividade e design de produtos.", weather: null },
-      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", latitude: -26.9078, longitude: -48.6619, capacity: 60, price: 0, status: "Finalizado", description: "Workshop para novos empreendedores.", weather: null }
+      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", latitude: -26.9078, longitude: -48.6619, capacity: 60, price: 0, status: "Finalizado", description: "Workshop para novos empreendedores. Evento já realizado.", weather: null },
+      { id: 4, name: "Workshop de UX na Prática", category: "Design", date: addDays(6), time: "18:30", cep: "", location: "Sala de Treinamento 2", city: "Joinville, SC", latitude: -26.3045, longitude: -48.8487, capacity: 3, price: 20, status: "Publicado", description: "Turma pequena, com apenas 3 vagas: evento lotado e com lista de espera.", weather: null },
+      { id: 5, name: "Confraternização de Fim de Ano", category: "Outro", date: nextChristmas(), time: "20:00", cep: "", location: "Salão de Eventos", city: "Blumenau, SC", capacity: 200, price: 0, status: "Rascunho", description: "Rascunho marcado no Natal (feriado) e ainda sem localização no mapa.", weather: null }
     ],
     participants: [
       { id: 1, name: "Mariana Costa", cpf: "111.222.333-44", email: "mariana@email.com", phone: "(47) 99911-2233" },
       { id: 2, name: "Lucas Martins", cpf: "222.333.444-55", email: "lucas@email.com", phone: "(47) 98822-3344" },
       { id: 3, name: "Ana Oliveira", cpf: "333.444.555-66", email: "ana@email.com", phone: "(48) 97733-4455" },
-      { id: 4, name: "Pedro Souza", cpf: "444.555.666-77", email: "pedro@email.com", phone: "(47) 96644-5566" }
+      { id: 4, name: "Pedro Souza", cpf: "444.555.666-77", email: "pedro@email.com", phone: "(47) 96644-5566" },
+      { id: 5, name: "Juliana Ramos", cpf: "555.666.777-88", email: "juliana@email.com", phone: "(47) 95555-6677" },
+      { id: 6, name: "Rafael Lima", cpf: "666.777.888-99", email: "rafael@email.com", phone: "(48) 94466-7788" },
+      { id: 7, name: "Beatriz Alves", cpf: "777.888.999-00", email: "beatriz@email.com", phone: "(47) 93377-8899" },
+      { id: 8, name: "Carlos Mendes", cpf: "888.999.000-11", email: "carlos@email.com", phone: "(47) 92288-9900" }
     ],
     registrations: [
-      { id: 1, participantId: 1, eventId: 1, date: addDays(-2), status: "Confirmada", checkedIn: false },
-      { id: 2, participantId: 2, eventId: 1, date: addDays(-1), status: "Confirmada", checkedIn: false },
-      { id: 3, participantId: 3, eventId: 2, date: addDays(0), status: "Pendente", checkedIn: false },
-      { id: 4, participantId: 4, eventId: 3, date: addDays(-8), status: "Confirmada", checkedIn: true }
+      // Tech Summit: confirmada aguardando, presente (certificado) e reativada
+      { id: 1, participantId: 1, eventId: 1, date: addDays(-6), status: "Confirmada", checkedIn: false },
+      { id: 2, participantId: 2, eventId: 1, date: addDays(-5), status: "Confirmada", checkedIn: true },
+      // Design Experience: pendente (precisa confirmar) e cancelada
+      { id: 3, participantId: 3, eventId: 2, date: addDays(-2), status: "Pendente", checkedIn: false },
+      { id: 4, participantId: 6, eventId: 2, date: addDays(-4), status: "Cancelada", checkedIn: false },
+      // Workshop de Empreendedorismo (já aconteceu): presente e falta (no-show)
+      { id: 5, participantId: 4, eventId: 3, date: addDays(-12), status: "Confirmada", checkedIn: true },
+      { id: 6, participantId: 5, eventId: 3, date: addDays(-11), status: "Confirmada", checkedIn: false },
+      // Workshop de UX: 3 vagas ocupadas (lotado) + 2 pessoas na lista de espera
+      { id: 7, participantId: 1, eventId: 4, date: addDays(-3), status: "Confirmada", checkedIn: false },
+      { id: 8, participantId: 6, eventId: 4, date: addDays(-3), status: "Confirmada", checkedIn: false },
+      { id: 9, participantId: 7, eventId: 4, date: addDays(-2), status: "Pendente", checkedIn: false },
+      { id: 10, participantId: 2, eventId: 4, date: addDays(-1), status: "Lista de espera", checkedIn: false },
+      { id: 11, participantId: 3, eventId: 4, date: addDays(0), status: "Lista de espera", checkedIn: false },
+      // Tech Summit: cancelou e depois voltou atrás (reativada)
+      { id: 12, participantId: 5, eventId: 1, date: addDays(-7), status: "Confirmada", checkedIn: false, reactivatedOn: addDays(-1) }
+      // Carlos Mendes (participante 8) não tem inscrição
     ],
     speakers: [
       { id: 1, name: "Camila Ferreira", role: "Especialista em inovação", bio: "Consultora de transformação digital.", eventId: 1 },
-      { id: 2, name: "Rafael Mendes", role: "Product Designer", bio: "Atua com experiência do usuário.", eventId: 2 }
+      { id: 2, name: "Rafael Mendes", role: "Product Designer", bio: "Atua com experiência do usuário.", eventId: 2 },
+      { id: 3, name: "Fernanda Rocha", role: "UX Researcher", bio: "Pesquisa com usuários em produtos digitais.", eventId: 4 },
+      { id: 4, name: "João Pereira", role: "Empreendedor", bio: "Convidado ainda sem evento definido.", eventId: null }
     ],
     sessions: [
       { id: 1, title: "Abertura e boas-vindas", date: addDays(3), time: "09:00", room: "Auditório principal", eventId: 1, speakerId: 1 },
       { id: 2, title: "O futuro da tecnologia", date: addDays(3), time: "10:00", room: "Auditório principal", eventId: 1, speakerId: 1 },
-      { id: 3, title: "Design centrado nas pessoas", date: addDays(10), time: "14:00", room: "Sala 2", eventId: 2, speakerId: 2 }
+      { id: 3, title: "Painel com convidados", date: addDays(3), time: "14:00", room: "Sala 3", eventId: 1, speakerId: null },
+      { id: 4, title: "Design centrado nas pessoas", date: addDays(10), time: "14:00", room: "Sala 2", eventId: 2, speakerId: 2 },
+      { id: 5, title: "Mão na massa: protótipos", date: addDays(6), time: "18:30", room: "Sala de Treinamento 2", eventId: 4, speakerId: 3 }
     ]
   };
+}
+
+// Próximo dia 25 de dezembro (feriado de Natal), para demonstrar o alerta de feriado
+function nextChristmas() {
+  const year = new Date().getFullYear();
+  const christmas = year + "-12-25";
+  return christmas >= addDays(0) ? christmas : (year + 1) + "-12-25";
 }
 
 // Lê os dados salvos. Se não houver nada (ou estiver corrompido), usa os de exemplo.
@@ -185,6 +222,19 @@ function getSpeakerName(speakerId) {
   return speaker ? speaker.name : "A definir";
 }
 
+// Eventos abertos para inscrição: só os publicados.
+// Rascunho ainda não foi divulgado; finalizado já aconteceu.
+function getOpenEvents() {
+  return db.events.filter(function (event) {
+    return event.status === "Publicado";
+  });
+}
+
+function isEventOpen(eventId) {
+  const event = findById(db.events, eventId);
+  return event && event.status === "Publicado";
+}
+
 // Inscrições que ocupam vaga: confirmadas e pendentes.
 // (Lista de espera e canceladas NÃO ocupam vaga.)
 function getActiveRegistrations() {
@@ -290,7 +340,11 @@ let lockTimer = null;
 function loadUsers() {
   const saved = localStorage.getItem("eventhub_users");
   if (saved) return JSON.parse(saved);
-  return [{ name: "Administrador", email: DEMO_EMAIL, password: DEMO_PASSWORD, company: "EventHub" }];
+  // Primeira vez: o administrador e uma usuária de empresa-cliente
+  return [
+    { name: "Administrador", email: DEMO_EMAIL, password: DEMO_PASSWORD, company: "EventHub" },
+    { name: "Carla Souza", email: "carla@techsolutions.com.br", password: "123456", company: "Tech Solutions Ltda" }
+  ];
 }
 
 function saveUsers(users) {
@@ -620,7 +674,13 @@ function saveLead() {
 
 function loadLeads() {
   const saved = localStorage.getItem("eventhub_leads");
-  return saved ? JSON.parse(saved) : [];
+  if (saved) return JSON.parse(saved);
+
+  // Primeira vez: dois pedidos de contato de exemplo
+  return [
+    { date: addDays(-3), name: "Roberto Nunes", email: "roberto@colegiovida.com.br", company: "Colégio Vida", phone: "(47) 3333-1010", eventsPerYear: "De 6 a 20", message: "Queremos organizar a feira de ciências." },
+    { date: addDays(-1), name: "Patrícia Gomes", email: "patricia@agenciaeventos.com", company: "Agência Eventos+", phone: "", eventsPerYear: "Mais de 20", message: "" }
+  ];
 }
 
 // ----- Entrar e sair do sistema -----
@@ -670,7 +730,7 @@ function applyTheme(isDark) {
   // Salva a escolha para a próxima visita
   localStorage.setItem("eventhub_theme", isDark ? "dark" : "light");
 
-  // Atualiza o ícone do botão e a chave em Configurações
+  // Atualiza o ícone do botão e a chave liga/desliga em Configurações
   const icon = isDark ? "bi-sun" : "bi-moon-stars";
   document.getElementById("themeToggle").innerHTML = '<i class="bi ' + icon + '"></i>';
   document.getElementById("settingsTheme").checked = isDark;
@@ -942,7 +1002,7 @@ function openEventForm(eventId) {
   pendingLocation = null;
   document.getElementById("holidayMessage").textContent = "";
   document.getElementById("cepMessage").textContent = "Digite o CEP para preencher o endereço.";
-  document.getElementById("weatherMessage").textContent = "Preencha cidade e data. Configure as chaves em Configurações.";
+  document.getElementById("weatherMessage").textContent = "Preencha a cidade e a data do evento.";
 
   if (editingEventId) {
     const event = findById(db.events, editingEventId);
@@ -961,6 +1021,7 @@ function openEventForm(eventId) {
     if (event.weather) {
       document.getElementById("weatherMessage").textContent = "Previsão salva: " + weatherText(event.weather);
     }
+    handleDateChange(); // já avisa se a data salva é feriado
   } else {
     document.getElementById("eventFormTitle").textContent = "Novo evento";
     document.getElementById("eventDate").value = addDays(7);
@@ -1407,7 +1468,8 @@ function actionButtons(registration) {
 function openRegistrationForm(participantId) {
   document.getElementById("registrationForm").reset();
   fillSelect("registrationParticipant", db.participants, participantId || null, "Selecione o participante");
-  fillSelect("registrationEvent", db.events, null, "Selecione o evento");
+  // Só eventos publicados aparecem: rascunho e finalizado não recebem inscrições
+  fillSelect("registrationEvent", getOpenEvents(), null, "Selecione o evento");
   openModal("modal-registration");
 }
 
@@ -1430,6 +1492,12 @@ function saveRegistration(submitEvent) {
   const participantId = Number(document.getElementById("registrationParticipant").value);
   const eventId = Number(document.getElementById("registrationEvent").value);
   const status = document.getElementById("registrationStatus").value;
+
+  // Validação 0: o evento precisa estar publicado (proteção extra, além do select)
+  if (!isEventOpen(eventId)) {
+    showToast("Este evento não está aberto para inscrições (rascunho ou finalizado).", "error");
+    return;
+  }
 
   // Validação 1: a pessoa já tem inscrição aberta neste evento (inclusive na fila)
   const open = findOpenRegistration(participantId, eventId);
@@ -1504,6 +1572,13 @@ function cancelRegistration(registrationId) {
 // Participante cancelou e voltou atrás
 function reactivateRegistration(registrationId) {
   const registration = findById(db.registrations, registrationId);
+
+  // Não reativa se o evento voltou para rascunho ou já foi finalizado
+  if (!isEventOpen(registration.eventId)) {
+    showToast("Não é possível reativar: o evento não está aberto para inscrições.", "error");
+    return;
+  }
+
   registration.reactivatedOn = addDays(0);
 
   // Se ainda há vaga, volta como confirmada; se lotou, entra no fim da fila
@@ -1870,23 +1945,6 @@ function renderReports() {
 
 /* ---------- 14. Configurações ---------- */
 
-// Salva a chave de uma API no localStorage
-function saveApiKey(inputId, storageKey, apiName) {
-  const input = document.getElementById(inputId);
-  const key = input.value.trim();
-
-  if (key === "") {
-    showToast("Cole a chave da " + apiName + " antes de salvar.", "error");
-    return;
-  }
-
-  localStorage.setItem(storageKey, key);
-  input.value = "";
-  input.placeholder = "Chave salva (cole outra para trocar)";
-  showToast("Chave da " + apiName + " salva neste navegador.", "success");
-}
-
-
 // Lista de interessados (pedidos feitos na tela "Criar acesso")
 function renderLeads() {
   let rows = "";
@@ -1998,13 +2056,6 @@ function connectEvents() {
   document.getElementById("eventCep").addEventListener("change", handleCepChange);
   document.getElementById("weatherBtn").addEventListener("click", handleWeatherLookup);
 
-  // Configurações: chaves das APIs
-  document.getElementById("saveNinjasKey").addEventListener("click", function () {
-    saveApiKey("ninjasKey", "eventhub_ninjas_key", "API Ninjas");
-  });
-  document.getElementById("saveWeatherKey").addEventListener("click", function () {
-    saveApiKey("weatherKey", "eventhub_weather_key", "OpenWeatherMap");
-  });
 }
 
 function start() {
@@ -2021,13 +2072,6 @@ function start() {
   // Aplica o tema salvo (RF02)
   applyTheme(localStorage.getItem("eventhub_theme") === "dark");
 
-  // Mostra que as chaves já foram salvas
-  if (localStorage.getItem("eventhub_ninjas_key")) {
-    document.getElementById("ninjasKey").placeholder = "Chave salva (cole outra para trocar)";
-  }
-  if (localStorage.getItem("eventhub_weather_key")) {
-    document.getElementById("weatherKey").placeholder = "Chave salva (cole outra para trocar)";
-  }
 
   // Se já estava logado, vai direto para o sistema
   const logged = localStorage.getItem("eventhub_logged");

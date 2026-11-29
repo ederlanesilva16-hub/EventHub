@@ -9,6 +9,14 @@
    ========================================================== */
 
 
+/* ---------- Chaves das APIs ----------
+   As chaves ficam no arquivo js/config.js (objeto DEFAULT_API_KEYS).
+   Não há campo na tela: quem usa o sistema não precisa configurar nada. */
+function getApiKey(apiName) {
+  return DEFAULT_API_KEYS[apiName];
+}
+
+
 /* ---------- BrasilAPI: busca o endereço pelo CEP (RF06) ----------
    API pública e gratuita, não precisa de chave. */
 function searchCep(cep, onSuccess, onError) {
@@ -36,10 +44,10 @@ function searchCep(cep, onSuccess, onError) {
 /* ---------- API Ninjas: localização da cidade (RF07) ----------
    Precisa de chave, enviada no cabeçalho "X-Api-Key". */
 function searchCityLocation(city, onSuccess, onError) {
-  const apiKey = localStorage.getItem("eventhub_ninjas_key");
+  const apiKey = getApiKey("ninjas");
 
   if (!apiKey) {
-    onError("Cadastre a chave da API Ninjas em Configurações.");
+    onError("Chave da API Ninjas não configurada (arquivo js/config.js).");
     return;
   }
 
@@ -60,7 +68,7 @@ function searchCityLocation(city, onSuccess, onError) {
       onSuccess(places[0]); // usamos o primeiro resultado
     },
     error: function () {
-      onError("Erro na API Ninjas. Verifique a chave em Configurações.");
+      onError("Erro na API Ninjas. Verifique a chave no arquivo js/config.js.");
     }
   });
 }
@@ -70,10 +78,10 @@ function searchCityLocation(city, onSuccess, onError) {
    A previsão gratuita cobre só os próximos 5 dias,
    em intervalos de 3 horas. */
 function searchWeather(latitude, longitude, eventDate, onSuccess, onError) {
-  const apiKey = localStorage.getItem("eventhub_weather_key");
+  const apiKey = getApiKey("weather");
 
   if (!apiKey) {
-    onError("Cadastre a chave da OpenWeatherMap em Configurações.");
+    onError("Chave da OpenWeatherMap não configurada (arquivo js/config.js).");
     return;
   }
 

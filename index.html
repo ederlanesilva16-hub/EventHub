@@ -503,33 +503,7 @@
               </label>
             </article>
 
-            <article class="panel settings-card">
-              <span class="settings-icon"><i class="bi bi-globe"></i></span>
-              <div>
-                <h3>Chave da API Ninjas</h3>
-                <p>Usada para buscar a localização da cidade do evento.</p>
-                <div class="inline-form">
-                  <label for="ninjasKey" class="sr-only">Chave da API Ninjas</label>
-                  <input id="ninjasKey" type="password" placeholder="Cole sua chave aqui">
-                  <button id="saveNinjasKey" class="btn btn-outline" type="button">Salvar chave</button>
-                </div>
-              </div>
-            </article>
-
-            <article class="panel settings-card">
-              <span class="settings-icon"><i class="bi bi-cloud-sun"></i></span>
-              <div>
-                <h3>Chave da OpenWeatherMap</h3>
-                <p>Usada para mostrar a previsão do tempo (próximos 5 dias).</p>
-                <div class="inline-form">
-                  <label for="weatherKey" class="sr-only">Chave da OpenWeatherMap</label>
-                  <input id="weatherKey" type="password" placeholder="Cole sua chave aqui">
-                  <button id="saveWeatherKey" class="btn btn-outline" type="button">Salvar chave</button>
-                </div>
-              </div>
-            </article>
           </div>
-          <p class="note">As chaves ficam salvas só neste navegador (localStorage), pois o projeto é um protótipo sem servidor.</p>
 
           <!-- Pessoas que pediram para conhecer o EventHub na tela de login -->
           <div class="panel leads-panel">
@@ -633,7 +607,7 @@
         <!-- RF07 e RF08: API Ninjas (localização) + OpenWeatherMap (clima) -->
         <div class="field full">
           <button id="weatherBtn" class="btn btn-outline" type="button"><i class="bi bi-cloud-sun"></i> Consultar localização e clima</button>
-          <small id="weatherMessage" class="field-help">Preencha cidade e data. Configure as chaves em Configurações.</small>
+          <small id="weatherMessage" class="field-help">Preencha a cidade e a data do evento.</small>
         </div>
       </div>
       <div class="modal-actions">
@@ -701,6 +675,7 @@
         <div class="field full">
           <label for="registrationEvent">Evento</label>
           <select id="registrationEvent" required></select>
+          <small class="field-help">Só aparecem eventos publicados. Rascunhos e eventos finalizados não recebem inscrições.</small>
         </div>
         <div class="field full">
           <label for="registrationStatus">Status</label>
@@ -833,6 +808,7 @@
   <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
 
   <!-- Nossos scripts -->
+  <script src="js/config.js"></script>
   <script src="js/integrations.js"></script>
   <script src="js/app.js"></script>
 </body>

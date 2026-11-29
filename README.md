@@ -1,5 +1,4 @@
-# EventHub 
-# Módulo: Corporate
+# EventHub Corporate
 
 **Gestão inteligente de eventos corporativos.** O EventHub é um MVP web acadêmico que reúne, em uma interface, o planejamento de eventos, o controle de vagas e o acompanhamento de participantes.
 
@@ -66,12 +65,12 @@ Não é necessário instalar dependências. jQuery, DataTables, Bootstrap Icons 
 
 ## Configurar as APIs
 
-Na tela **Configurações**, salve as chaves abaixo:
+Cole as chaves no arquivo `js/config.js` (não há campo de chave na tela). As chaves usadas são:
 
 - **API Ninjas:** gere uma chave em [api-ninjas.com](https://api-ninjas.com/). Ela geocodifica a cidade e retorna latitude, longitude, estado e país.
-- **OpenWeatherMap:** gere uma chave em [openweathermap.org](https://openweathermap.org/api). No formulário de evento, informe a cidade e a data e clique em **Consultar clima da cidade**. O resultado pode ser visto no formulário e nos detalhes do evento.
+- **OpenWeatherMap:** gere uma chave em [openweathermap.org](https://openweathermap.org/api). No formulário de evento, informe a cidade e a data e clique em **Consultar localização e clima**. O resultado pode ser visto no formulário e nos detalhes do evento.
 
-A integração usa a previsão de 5 dias em intervalos de 3 horas, por coordenadas. A previsão só pode ser exibida quando a data do evento está dentro desse período. As chaves são armazenadas no `localStorage` para a demonstração; em produção, chaves privadas devem ser mantidas em um backend.
+A integração usa a previsão de 5 dias em intervalos de 3 horas, por coordenadas. A previsão só pode ser exibida quando a data do evento está dentro desse período. Atenção: num site sem servidor, a chave fica visível para quem abrir o código. Use chaves do plano gratuito e gere chaves novas depois da apresentação; em produção, as chaves ficariam em um backend.
 
 ## Fluxo demonstrável
 
