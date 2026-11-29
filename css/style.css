@@ -1285,6 +1285,133 @@ textarea.auth-input {
 }
 
 
+/* Mapa do local (detalhes do evento) */
+.event-map {
+  width: 100%;
+  height: 220px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+}
+
+/* Alerta de feriado embaixo do campo de data */
+.holiday-message {
+  color: var(--orange);
+  font-weight: 600;
+}
+
+/* Check-in pelo código do ingresso */
+.checkin-code h3 i {
+  color: var(--primary);
+}
+
+.ticket-message {
+  font-weight: 600;
+}
+
+/* Ingresso */
+.ticket {
+  text-align: center;
+}
+
+.ticket h3 {
+  margin-top: 6px;
+  font-size: 19px;
+}
+
+.ticket-qr {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 16px auto 8px;
+  padding: 8px;
+  border-radius: var(--radius-small);
+  background: #ffffff; /* QR Code sempre em fundo branco para a leitura funcionar */
+}
+
+.ticket-code {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+/* Certificado */
+.modal-certificate {
+  width: min(720px, 100%);
+}
+
+.certificate {
+  padding: 32px 24px;
+  border: 3px double var(--primary);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.certificate h2 {
+  margin: 8px 0 18px;
+  font-size: 26px;
+}
+
+.certificate p {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.certificate-name {
+  margin: 10px 0;
+  color: var(--primary);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.certificate-code {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.certificate-sign {
+  width: 220px;
+  margin: 36px auto 0;
+}
+
+.certificate-sign span {
+  display: block;
+  border-top: 1px solid var(--text);
+}
+
+.certificate-sign small {
+  color: var(--muted);
+}
+
+/* Impressão: mostra só a janela marcada com .print-area */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+
+  .print-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    max-height: none;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .no-print {
+    display: none;
+  }
+}
+
+
 /* ---------- 6. DataTables ----------
    Os seletores começam com "div.dt-container" para terem a mesma força
    dos seletores da biblioteca. Como nosso CSS vem depois, ele vence

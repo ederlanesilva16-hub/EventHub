@@ -123,6 +123,57 @@ function searchWeather(latitude, longitude, eventDate, onSuccess, onError) {
 }
 
 
+/* ---------- BrasilAPI: feriados nacionais do ano ----------
+   Guardamos a resposta de cada ano para não consultar a API toda hora. */
+const holidaysByYear = {};
+
+function searchHolidays(year, onSuccess, onError) {
+  if (holidaysByYear[year]) {
+    onSuccess(holidaysByYear[year]);
+    return;
+  }
+
+  $.ajax({
+    type: "GET",
+    dataType: "json",
+    url: "https://brasilapi.com.br/api/feriados/v1/" + year,
+    success: function (holidays) {
+      holidaysByYear[year] = holidays; // ex.: [{ date: "2026-12-25", name: "Natal" }, ...]
+      onSuccess(holidays);
+    },
+    error: function () {
+      onError("Não foi possível consultar os feriados.");
+    }
+  });
+}
+
+
+/* ---------- QR Server: gera a imagem do QR Code ----------
+   Não usa $.ajax: a própria URL já devolve uma imagem PNG,
+   então basta colocá-la no src de um <img>. */
+function qrCodeUrl(text) {
+  return "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" + encodeURIComponent(text);
+}
+
+
+/* ---------- OpenStreetMap: mapa do local ----------
+   O mapa é uma página do OpenStreetMap mostrada num <iframe>.
+   "bbox" é a área visível (um quadradinho em volta do ponto)
+   e "marker" é o alfinete no local do evento. */
+function mapUrl(latitude, longitude) {
+  const delta = 0.01;
+  // toFixed(4) arredonda para 4 casas decimais (precisão de uns 10 metros)
+  const bbox = [
+    (longitude - delta).toFixed(4),
+    (latitude - delta).toFixed(4),
+    (longitude + delta).toFixed(4),
+    (latitude + delta).toFixed(4)
+  ].join(",");
+  return "https://www.openstreetmap.org/export/embed.html?bbox=" + bbox +
+    "&layer=mapnik&marker=" + latitude + "," + longitude;
+}
+
+
 /* Mantém só os números de um texto. Ex.: "89010-000" -> "89010000" */
 function onlyNumbers(text) {
   return String(text)

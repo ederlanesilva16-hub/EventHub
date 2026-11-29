@@ -29,6 +29,10 @@ O EventHub propõe centralizar essas tarefas: a pessoa organizadora entra no pai
 - Tema claro/escuro persistido no navegador.
 - Notificações de sucesso e erro nas operações.
 - Endereço do evento preenchido automaticamente pelo CEP (BrasilAPI).
+- Alerta de feriado nacional na data do evento (BrasilAPI).
+- Mapa do local nos detalhes do evento (OpenStreetMap).
+- Ingresso com QR Code (QR Server) e check-in pelo código do ingresso.
+- Certificado de participação para quem fez check-in, pronto para imprimir ou salvar em PDF.
 
 ## Requisitos da atividade
 

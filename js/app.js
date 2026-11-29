@@ -22,7 +22,7 @@
 /* ---------- 1. Dados de exemplo e armazenamento ---------- */
 
 // Nome da "gaveta" do localStorage onde guardamos todos os dados
-const STORAGE_KEY = "eventhub_db_v2";
+const STORAGE_KEY = "eventhub_db_v3";
 
 // Credenciais fixas do login de demonstração
 const DEMO_EMAIL = "admin@eventhub.com";
@@ -33,9 +33,9 @@ const DEMO_PASSWORD = "123456";
 function createSampleData() {
   return {
     events: [
-      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", cep: "89010-000", location: "Centro de Inovação", city: "Blumenau, SC", capacity: 180, price: 49.9, status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: null },
-      { id: 2, name: "Design Experience", category: "Design", date: addDays(10), time: "14:00", cep: "", location: "Centro de Convenções", city: "Florianópolis, SC", capacity: 120, price: 35, status: "Publicado", description: "Criatividade e design de produtos.", weather: null },
-      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", capacity: 60, price: 0, status: "Finalizado", description: "Workshop para novos empreendedores.", weather: null }
+      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", cep: "89010-000", location: "Centro de Inovação", city: "Blumenau, SC", latitude: -26.9194, longitude: -49.0661, capacity: 180, price: 49.9, status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: null },
+      { id: 2, name: "Design Experience", category: "Design", date: addDays(10), time: "14:00", cep: "", location: "Centro de Convenções", city: "Florianópolis, SC", latitude: -27.5954, longitude: -48.548, capacity: 120, price: 35, status: "Publicado", description: "Criatividade e design de produtos.", weather: null },
+      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", latitude: -26.9078, longitude: -48.6619, capacity: 60, price: 0, status: "Finalizado", description: "Workshop para novos empreendedores.", weather: null }
     ],
     participants: [
       { id: 1, name: "Mariana Costa", cpf: "111.222.333-44", email: "mariana@email.com", phone: "(47) 99911-2233" },
@@ -635,7 +635,11 @@ function showApp() {
 function showLoggedUser() {
   const user = findUser(localStorage.getItem("eventhub_logged")) || findUser(DEMO_EMAIL);
   const words = user.name.split(" ");
-  const initials = (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+  // Duas letras: inicial do primeiro e do último nome ("Ana Souza" -> "AS").
+  // Com um nome só, usa as duas primeiras letras ("Administrador" -> "AD").
+  const initials = (words.length > 1
+    ? words[0][0] + words[words.length - 1][0]
+    : words[0].slice(0, 2)).toUpperCase();
 
   document.getElementById("sidebarUserName").textContent = user.name;
   document.getElementById("sidebarUserEmail").textContent = user.email;
@@ -896,6 +900,8 @@ function openEventForm(eventId) {
   document.getElementById("eventForm").reset();
   editingEventId = eventId || null;
   pendingWeather = null; // limpa a previsão de uma consulta anterior
+  pendingLocation = null;
+  document.getElementById("holidayMessage").textContent = "";
   document.getElementById("cepMessage").textContent = "Digite o CEP para preencher o endereço.";
   document.getElementById("weatherMessage").textContent = "Preencha cidade e data. Configure as chaves em Configurações.";
 
@@ -952,6 +958,10 @@ function saveEvent(submitEvent) {
     const event = findById(db.events, editingEventId);
     Object.assign(event, eventData);
     if (pendingWeather) event.weather = pendingWeather;
+    if (pendingLocation) {
+      event.latitude = pendingLocation.latitude;
+      event.longitude = pendingLocation.longitude;
+    }
     showToast("Evento atualizado com sucesso.", "success");
     // Se a capacidade aumentou, quem está na lista de espera pode ganhar vaga
     promoteWaitlist(event.id);
@@ -959,11 +969,16 @@ function saveEvent(submitEvent) {
     // Novo: cria um id e adiciona na lista
     eventData.id = nextId(db.events);
     eventData.weather = pendingWeather;
+    if (pendingLocation) {
+      eventData.latitude = pendingLocation.latitude;
+      eventData.longitude = pendingLocation.longitude;
+    }
     db.events.push(eventData);
     showToast("Evento cadastrado com sucesso.", "success");
   }
 
   pendingWeather = null;
+  pendingLocation = null;
   saveData();
   closeModal("modal-event");
   renderAll();
@@ -1016,14 +1031,51 @@ function showEventDetails(eventId) {
     "<p><strong>Vagas:</strong> " + countEventRegistrations(eventId) + " de " + event.capacity + " ocupadas</p>" +
     "<p><strong>Status:</strong> " + event.status + "</p>" +
     "<p><strong>Palestrantes:</strong> " + (speakers.length ? speakers.join(", ") : "a definir") + "</p>" +
-    "<p><strong>Clima:</strong> " + weather + "</p>";
+    "<p><strong>Clima:</strong> " + weather + "</p>" +
+    mapHTML(event);
 
   openModal("modal-details");
+}
+
+// Mapa do local (OpenStreetMap) usando a latitude e a longitude do evento
+function mapHTML(event) {
+  if (event.latitude === undefined || event.latitude === null) {
+    return '<p class="note">Sem mapa: edite o evento e clique em "Consultar localização e clima".</p>';
+  }
+  return '<iframe class="event-map" title="Mapa do local do evento" loading="lazy" src="' +
+    mapUrl(event.latitude, event.longitude) + '"></iframe>';
 }
 
 // "nublado, 18°C a 25°C em 01/12/2026"
 function weatherText(weather) {
   return weather.description + ", " + weather.min + "°C a " + weather.max + "°C em " + formatDate(weather.date);
+}
+
+// --- Alerta de feriado: consulta a BrasilAPI quando a data muda ---
+function handleDateChange() {
+  const date = document.getElementById("eventDate").value;
+  const message = document.getElementById("holidayMessage");
+  message.textContent = "";
+
+  if (date === "") return;
+
+  const year = date.slice(0, 4);
+  searchHolidays(
+    year,
+    function (holidays) {
+      // Procura um feriado com a mesma data do evento
+      const holiday = holidays.find(function (item) {
+        return item.date === date;
+      });
+      if (holiday) {
+        message.textContent = "Atenção: " + formatDate(date) + " é feriado nacional (" + holiday.name + ").";
+        showToast("A data escolhida é feriado: " + holiday.name + ".", "warning");
+      }
+    },
+    function () {
+      // Se a API falhar, não atrapalha o cadastro: só não mostra o alerta
+    }
+  );
 }
 
 // --- CEP: preenche o endereço automaticamente (RF06) ---
@@ -1054,6 +1106,8 @@ function handleCepChange() {
 // --- Localização (API Ninjas) + clima (OpenWeatherMap) ---
 // A previsão consultada fica guardada aqui até o evento ser salvo
 let pendingWeather = null;
+// A localização (latitude e longitude) também fica guardada: ela desenha o mapa
+let pendingLocation = null;
 
 function handleWeatherLookup() {
   const city = document.getElementById("eventCity").value.trim();
@@ -1072,6 +1126,7 @@ function handleWeatherLookup() {
     city,
     function (place) {
       message.textContent = "Localização: " + place.name + " (" + place.state + "). Consultando clima...";
+      pendingLocation = { latitude: place.latitude, longitude: place.longitude };
 
       // Passo 2: com as coordenadas, a OpenWeatherMap devolve a previsão
       searchWeather(
@@ -1251,6 +1306,8 @@ function renderRegistrations() {
   connectButtons(".btn-checkin", toggleCheckin);
   connectButtons(".btn-cancel-registration", cancelRegistration);
   connectButtons(".btn-reactivate-registration", reactivateRegistration);
+  connectButtons(".btn-ticket", showTicket);
+  connectButtons(".btn-certificate", showCertificate);
 }
 
 // Etiqueta de status + observação (posição na fila ou reativação)
@@ -1289,10 +1346,15 @@ function actionButtons(registration) {
     return iconButton("btn-confirm-registration", "Confirmar inscrição", "bi-check-lg", id) + cancel;
   }
   if (registration.status === "Confirmada") {
+    const ticket = iconButton("btn-ticket", "Ver ingresso (QR Code)", "bi-qr-code", id);
     const checkin = registration.checkedIn
       ? iconButton("btn-checkin", "Desfazer check-in", "bi-arrow-counterclockwise", id)
       : iconButton("btn-checkin", "Fazer check-in (marcar presença)", "bi-person-check", id);
-    return checkin + cancel;
+    // Certificado só para quem esteve presente
+    const certificate = registration.checkedIn
+      ? iconButton("btn-certificate", "Emitir certificado", "bi-award", id)
+      : "";
+    return ticket + checkin + certificate + cancel;
   }
   if (registration.status === "Lista de espera") {
     return cancel;
@@ -1434,6 +1496,95 @@ function promoteWaitlist(eventId) {
     showToast(getParticipantName(next.participantId) + " saiu da lista de espera. Confirme a inscrição.", "success");
     waitlist = getWaitlist(eventId);
   }
+}
+
+
+// ----- Ingresso com QR Code -----
+
+// Código do ingresso: "EVH-" + id com 4 dígitos. Ex.: inscrição 5 -> "EVH-0005"
+function ticketCode(registrationId) {
+  return "EVH-" + String(registrationId).padStart(4, "0");
+}
+
+function showTicket(registrationId) {
+  const registration = findById(db.registrations, registrationId);
+  const event = findById(db.events, registration.eventId);
+  const code = ticketCode(registrationId);
+
+  document.getElementById("ticketContent").innerHTML =
+    '<p class="eyebrow">INGRESSO</p>' +
+    "<h3>" + escapeHTML(event.name) + "</h3>" +
+    "<p>" + formatDate(event.date) + " às " + escapeHTML(event.time) + " · " + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</p>" +
+    '<img class="ticket-qr" src="' + qrCodeUrl(code) + '" alt="QR Code do ingresso ' + code + '">' +
+    '<p class="ticket-code">' + code + "</p>" +
+    "<p><strong>" + escapeHTML(getParticipantName(registration.participantId)) + "</strong></p>" +
+    '<p class="note">Apresente este QR Code na entrada do evento.</p>';
+
+  openModal("modal-ticket");
+}
+
+// Check-in digitando (ou lendo com a câmera do celular) o código do ingresso
+function handleCheckinByCode(submitEvent) {
+  submitEvent.preventDefault();
+
+  const input = document.getElementById("ticketCodeInput");
+  const code = input.value.trim().toUpperCase();
+  const message = document.getElementById("ticketCodeMessage");
+
+  // Procura a inscrição cujo código é igual ao digitado
+  const registration = db.registrations.find(function (item) {
+    return ticketCode(item.id) === code;
+  });
+
+  if (!registration) {
+    message.textContent = "Ingresso " + code + " não encontrado.";
+    showToast("Ingresso não encontrado.", "error");
+    return;
+  }
+  if (registration.status !== "Confirmada") {
+    message.textContent = "Ingresso com status \"" + registration.status + "\": check-in não permitido.";
+    showToast("Check-in não permitido para este ingresso.", "error");
+    return;
+  }
+  if (registration.checkedIn) {
+    message.textContent = getParticipantName(registration.participantId) + " já fez check-in.";
+    showToast("Este ingresso já foi usado.", "warning");
+    return;
+  }
+
+  registration.checkedIn = true;
+  saveData();
+  renderAll();
+  input.value = "";
+  message.textContent = "Bem-vindo(a), " + getParticipantName(registration.participantId) + "! Presença registrada.";
+  showToast("Check-in feito pelo ingresso " + code + ".", "success");
+}
+
+// ----- Certificado de participação -----
+function showCertificate(registrationId) {
+  const registration = findById(db.registrations, registrationId);
+  const event = findById(db.events, registration.eventId);
+
+  document.getElementById("certificateContent").innerHTML =
+    '<p class="eyebrow">EVENTHUB CORPORATE</p>' +
+    "<h2>Certificado de participação</h2>" +
+    "<p>Certificamos que</p>" +
+    '<p class="certificate-name">' + escapeHTML(getParticipantName(registration.participantId)) + "</p>" +
+    "<p>participou do evento <strong>" + escapeHTML(event.name) + "</strong>, realizado em " +
+      formatDate(event.date) + ", em " + escapeHTML(event.city) + ".</p>" +
+    '<p class="certificate-code">Código de validação: ' + ticketCode(registrationId) + "</p>" +
+    '<div class="certificate-sign"><span></span><small>Organização do evento</small></div>';
+
+  openModal("modal-certificate");
+}
+
+// Imprime só a janela escolhida (o CSS de impressão esconde o resto).
+// Na janela de impressão dá para escolher "Salvar como PDF".
+function printModal(modalId) {
+  const modal = document.querySelector("#" + modalId + " .modal");
+  modal.classList.add("print-area");
+  window.print();
+  modal.classList.remove("print-area");
 }
 
 
@@ -1798,6 +1949,13 @@ function connectEvents() {
 
   // Eventos: filtro, CEP e clima
   document.getElementById("eventStatusFilter").addEventListener("change", renderEvents);
+  document.getElementById("eventDate").addEventListener("change", handleDateChange);
+  document.getElementById("checkinCodeForm").addEventListener("submit", handleCheckinByCode);
+  document.querySelectorAll("[data-print]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      printModal(button.dataset.print);
+    });
+  });
   document.getElementById("eventCep").addEventListener("change", handleCepChange);
   document.getElementById("weatherBtn").addEventListener("click", handleWeatherLookup);
 

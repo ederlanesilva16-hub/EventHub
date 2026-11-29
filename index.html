@@ -379,6 +379,20 @@
             <article class="stat-card"><span>Aguardando check-in</span><strong id="regPending">0</strong><small>Confirmadas que ainda não chegaram</small></article>
             <article class="stat-card"><span>Lista de espera</span><strong id="regWaitlist">0</strong><small>Aguardando uma vaga</small></article>
           </div>
+
+          <!-- Check-in pelo código do ingresso (o mesmo que está no QR Code) -->
+          <form id="checkinCodeForm" class="panel checkin-code">
+            <div>
+              <h3><i class="bi bi-qr-code-scan"></i> Check-in pelo ingresso</h3>
+              <p>Leia o QR Code com a câmera do celular e digite o código, como EVH-0001.</p>
+            </div>
+            <div class="inline-form">
+              <label for="ticketCodeInput" class="sr-only">Código do ingresso</label>
+              <input id="ticketCodeInput" type="text" placeholder="EVH-0001" required>
+              <button class="btn btn-primary" type="submit">Fazer check-in</button>
+            </div>
+            <p id="ticketCodeMessage" class="ticket-message" aria-live="polite"></p>
+          </form>
           <div class="panel">
             <div class="table-wrap">
               <table class="simple-table">
@@ -564,6 +578,8 @@
         <div class="field">
           <label for="eventDate">Data</label>
           <input id="eventDate" type="date" required>
+          <!-- Alerta de feriado (BrasilAPI) -->
+          <small id="holidayMessage" class="field-help holiday-message" aria-live="polite"></small>
         </div>
         <div class="field">
           <label for="eventTime">Horário</label>
@@ -766,6 +782,28 @@
       <div class="modal-actions">
         <button class="btn btn-outline" type="button" data-close="modal-confirm">Cancelar</button>
         <button id="confirmBtn" class="btn btn-danger" type="button">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ingresso com QR Code -->
+  <div id="modal-ticket" class="modal-backdrop hidden">
+    <div class="modal modal-small" role="dialog" aria-label="Ingresso">
+      <div id="ticketContent" class="ticket"></div>
+      <div class="modal-actions no-print">
+        <button class="btn btn-outline" type="button" data-close="modal-ticket">Fechar</button>
+        <button class="btn btn-primary" type="button" data-print="modal-ticket"><i class="bi bi-printer"></i> Imprimir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Certificado de participação -->
+  <div id="modal-certificate" class="modal-backdrop hidden">
+    <div class="modal modal-certificate" role="dialog" aria-label="Certificado de participação">
+      <div id="certificateContent" class="certificate"></div>
+      <div class="modal-actions no-print">
+        <button class="btn btn-outline" type="button" data-close="modal-certificate">Fechar</button>
+        <button class="btn btn-primary" type="button" data-print="modal-certificate"><i class="bi bi-printer"></i> Imprimir ou salvar PDF</button>
       </div>
     </div>
   </div>
