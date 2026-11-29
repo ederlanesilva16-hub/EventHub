@@ -1,231 +1,1350 @@
-const $ = (selector, scope = document) => scope.querySelector(selector);
-const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
-const money = value => Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const today = new Date();
-const isoDate = d => {const date=new Date(d);return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;};
-const plusDays = n => { const d = new Date(); d.setDate(d.getDate()+n); return isoDate(d); };
-const seed = {
-  events: [
-    {id:1,name:"Tech Summit 2026",category:"Tecnologia",date:plusDays(2),time:"09:00",location:"Centro de Inovação",city:"Blumenau, SC",capacity:180,price:49.9,status:"Publicado",description:"Encontro sobre inovação e tecnologia."},
-    {id:2,name:"Design Experience",category:"Design",date:plusDays(4),time:"14:00",location:"Centro de Convenções",city:"Florianópolis, SC",capacity:120,price:35,status:"Publicado",description:"Experiência sobre criatividade e design."},
-    {id:3,name:"Workshop de Empreendedorismo",category:"Negócios",date:plusDays(-5),time:"19:00",location:"Auditório Municipal",city:"Itajaí, SC",capacity:60,price:0,status:"Finalizado",description:"Workshop para novos empreendedores."}
-  ],
-  participants: [
-    {id:1,name:"Mariana Costa",email:"mariana@email.com",phone:"(47) 99911-2233",eventId:1,status:"Confirmado"},
-    {id:2,name:"Lucas Martins",email:"lucas@email.com",phone:"(47) 98822-3344",eventId:1,status:"Confirmado"},
-    {id:3,name:"Ana Oliveira",email:"ana@email.com",phone:"(48) 97733-4455",eventId:2,status:"Pendente"},
-    {id:4,name:"Pedro Souza",email:"pedro@email.com",phone:"(47) 96644-5566",eventId:2,status:"Confirmado"}
-  ],
-  registrations: [
-    {id:1,participantId:1,eventId:1,date:isoDate(new Date()),status:"Confirmada",checked:false},
-    {id:2,participantId:2,eventId:1,date:isoDate(new Date()),status:"Confirmada",checked:true},
-    {id:3,participantId:3,eventId:2,date:isoDate(new Date()),status:"Pendente",checked:false},
-    {id:4,participantId:4,eventId:2,date:isoDate(new Date()),status:"Confirmada",checked:false}
-  ],
-  speakers: [
-    {id:1,name:"Camila Ferreira",role:"Especialista em inovação",bio:"Palestrante e consultora de transformação digital.",eventId:1},
-    {id:2,name:"Rafael Mendes",role:"Product Designer",bio:"Atua com experiência do usuário e design de produtos.",eventId:2}
-  ],
-  sessions: [
-    {id:1,title:"Abertura e boas-vindas",time:"09:00",date:plusDays(12),room:"Auditório principal",eventId:1,speakerId:1},
-    {id:2,title:"O futuro da tecnologia",time:"10:00",date:plusDays(12),room:"Auditório principal",eventId:1,speakerId:1},
-    {id:3,title:"Design centrado nas pessoas",time:"14:00",date:plusDays(24),room:"Sala 2",eventId:2,speakerId:2}
-  ]
-};
-let db = loadDB();
-let currentPage = "dashboard";
-let editing = null;
-let modalType = null;
-let dataTable = null;
-let eventsTable = null;
+/* ==========================================================
+   EventHub - lógica principal da interface
+   Organização do arquivo:
+   1.  Dados de exemplo e armazenamento (localStorage)
+   2.  Funções auxiliares (datas, dinheiro, mensagens)
+   3.  Login e logout
+   4.  Tema claro / escuro
+   5.  Navegação entre telas
+   6.  Janelas (modais)
+   7.  Dashboard
+   8.  Eventos (+ CEP, localização e clima)
+   9.  Participantes
+   10. Inscrições e check-in
+   11. Palestrantes
+   12. Programação
+   13. Relatórios
+   14. Configurações
+   15. Início: liga os botões e desenha a tela
+   ========================================================== */
 
-function loadDB() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("eventhub_db"));
-    if (saved && saved.events) return saved;
-  } catch(e) {}
-  localStorage.setItem("eventhub_db", JSON.stringify(seed));
-  return structuredClone(seed);
+
+/* ---------- 1. Dados de exemplo e armazenamento ---------- */
+
+// Nome da "gaveta" do localStorage onde guardamos todos os dados
+const STORAGE_KEY = "eventhub_db_v2";
+
+// Credenciais fixas do login de demonstração
+const DEMO_EMAIL = "admin@eventhub.com";
+const DEMO_PASSWORD = "123456";
+
+// Dados iniciais, usados na primeira vez que o sistema abre.
+// As datas são calculadas a partir de hoje para os eventos estarem sempre no futuro.
+function createSampleData() {
+  return {
+    events: [
+      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", cep: "89010-000", location: "Centro de Inovação", city: "Blumenau, SC", capacity: 180, price: 49.9, status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: null },
+      { id: 2, name: "Design Experience", category: "Design", date: addDays(10), time: "14:00", cep: "", location: "Centro de Convenções", city: "Florianópolis, SC", capacity: 120, price: 35, status: "Publicado", description: "Criatividade e design de produtos.", weather: null },
+      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", capacity: 60, price: 0, status: "Finalizado", description: "Workshop para novos empreendedores.", weather: null }
+    ],
+    participants: [
+      { id: 1, name: "Mariana Costa", cpf: "111.222.333-44", email: "mariana@email.com", phone: "(47) 99911-2233", eventId: 1 },
+      { id: 2, name: "Lucas Martins", cpf: "222.333.444-55", email: "lucas@email.com", phone: "(47) 98822-3344", eventId: 1 },
+      { id: 3, name: "Ana Oliveira", cpf: "333.444.555-66", email: "ana@email.com", phone: "(48) 97733-4455", eventId: 2 },
+      { id: 4, name: "Pedro Souza", cpf: "444.555.666-77", email: "pedro@email.com", phone: "(47) 96644-5566", eventId: 3 }
+    ],
+    registrations: [
+      { id: 1, participantId: 1, eventId: 1, date: addDays(-2), status: "Confirmada", checkedIn: false },
+      { id: 2, participantId: 2, eventId: 1, date: addDays(-1), status: "Confirmada", checkedIn: false },
+      { id: 3, participantId: 3, eventId: 2, date: addDays(0), status: "Pendente", checkedIn: false },
+      { id: 4, participantId: 4, eventId: 3, date: addDays(-8), status: "Confirmada", checkedIn: true }
+    ],
+    speakers: [
+      { id: 1, name: "Camila Ferreira", role: "Especialista em inovação", bio: "Consultora de transformação digital.", eventId: 1 },
+      { id: 2, name: "Rafael Mendes", role: "Product Designer", bio: "Atua com experiência do usuário.", eventId: 2 }
+    ],
+    sessions: [
+      { id: 1, title: "Abertura e boas-vindas", date: addDays(3), time: "09:00", room: "Auditório principal", eventId: 1, speakerId: 1 },
+      { id: 2, title: "O futuro da tecnologia", date: addDays(3), time: "10:00", room: "Auditório principal", eventId: 1, speakerId: 1 },
+      { id: 3, title: "Design centrado nas pessoas", date: addDays(10), time: "14:00", room: "Sala 2", eventId: 2, speakerId: 2 }
+    ]
+  };
 }
-function saveDB() { localStorage.setItem("eventhub_db", JSON.stringify(db)); }
-function uid(collection) { return Math.max(0, ...collection.map(x => Number(x.id)||0)) + 1; }
-function eventName(id) { return db.events.find(e => e.id === Number(id))?.name || "Evento removido"; }
-function participantName(id) { return db.participants.find(p => p.id === Number(id))?.name || "Participante removido"; }
-function speakerName(id) { return db.speakers.find(p => p.id === Number(id))?.name || "A definir"; }
-function dateBR(date) { if(!date) return "—"; return new Date(date+"T12:00:00").toLocaleDateString("pt-BR"); }
-function statusClass(status) { return status==="Rascunho"?"draft":status==="Finalizado"?"finished":status==="Pendente"?"pending":status==="Cancelada"?"cancelled":""; }
-function toast(message, error=false) {
-  const el=document.createElement("div"); el.className="toast"+(error?" error":""); el.textContent=message; $("#toastRegion").append(el);
-  setTimeout(()=>el.remove(),3200);
+
+// Lê os dados salvos. Se não houver nada (ou estiver corrompido), usa os de exemplo.
+function loadData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+
+  if (saved) {
+    try {
+      return JSON.parse(saved);
+    } catch (error) {
+      console.error("Dados salvos inválidos. Carregando dados de exemplo.", error);
+    }
+  }
+
+  const sample = createSampleData();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
+  return sample;
 }
-function applyTheme(dark) {
-  document.body.classList.toggle("dark", dark);
-  localStorage.setItem("eventhub_theme", dark?"dark":"light");
-  $("#themeToggle").innerHTML = dark?'<i class="bi bi-sun"></i>':'<i class="bi bi-moon-stars"></i>';
-  if ($("#settingsTheme")) $("#settingsTheme").checked=dark;
+
+// Salva todos os dados no localStorage (sempre como texto JSON)
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
-function showPage(page) {
-  currentPage=page;
-  $$(".page").forEach(p=>p.classList.toggle("active",p.id===`page-${page}`));
-  $$(".nav-link[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const active=$(`.nav-link[data-page="${page}"]`);
-  $("#pageCrumb").textContent=active?active.textContent.trim():"Configurações";
-  $("#sidebar").classList.remove("open");
+
+// "db" guarda todos os dados enquanto a página está aberta
+const db = loadData();
+
+// Guardam qual item está sendo editado (null = cadastro novo)
+let editingEventId = null;
+let editingParticipantId = null;
+let editingSpeakerId = null;
+let editingSessionId = null;
+
+// Guardam as tabelas do DataTables para podermos recriá-las
+let eventsTable = null;
+let participantsTable = null;
+
+// Textos do DataTables em português
+const TABLE_LANGUAGE = {
+  search: "Buscar:",
+  lengthMenu: "Mostrar _MENU_",
+  info: "Mostrando _START_ a _END_ de _TOTAL_",
+  infoEmpty: "Nenhum registro",
+  infoFiltered: "(filtrado de _MAX_)",
+  zeroRecords: "Nada encontrado",
+  emptyTable: "Nenhum registro cadastrado",
+  paginate: { first: "Primeira", last: "Última", next: "Próxima", previous: "Anterior" }
+};
+
+
+/* ---------- 2. Funções auxiliares ---------- */
+
+// Data de hoje + N dias no formato "AAAA-MM-DD" (o mesmo do input type="date")
+function addDays(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return date.getFullYear() + "-" + month + "-" + day;
+}
+
+// "2026-12-01" -> "01/12/2026"
+function formatDate(isoDate) {
+  if (!isoDate) return "—";
+  const parts = isoDate.split("-");
+  return parts[2] + "/" + parts[1] + "/" + parts[0];
+}
+
+// 49.9 -> "R$ 49,90"
+function formatMoney(value) {
+  return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+// "11122233344" -> "111.222.333-44"
+function formatCpf(numbers) {
+  return numbers.slice(0, 3) + "." + numbers.slice(3, 6) + "." + numbers.slice(6, 9) + "-" + numbers.slice(9, 11);
+}
+
+// Evita que um texto digitado vire HTML ao ser colocado na tela
+function escapeHTML(text) {
+  return String(text ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+// Próximo id livre de uma lista (maior id + 1)
+function nextId(list) {
+  let biggest = 0;
+  list.forEach(function (item) {
+    if (item.id > biggest) biggest = item.id;
+  });
+  return biggest + 1;
+}
+
+// Busca um item pelo id dentro de uma lista
+function findById(list, id) {
+  return list.find(function (item) {
+    return item.id === Number(id);
+  });
+}
+
+function getEventName(eventId) {
+  const event = findById(db.events, eventId);
+  return event ? event.name : "Sem evento";
+}
+
+function getParticipantName(participantId) {
+  const participant = findById(db.participants, participantId);
+  return participant ? participant.name : "Participante removido";
+}
+
+function getSpeakerName(speakerId) {
+  const speaker = findById(db.speakers, speakerId);
+  return speaker ? speaker.name : "A definir";
+}
+
+// Inscrições que não foram canceladas
+function getActiveRegistrations() {
+  return db.registrations.filter(function (registration) {
+    return registration.status !== "Cancelada";
+  });
+}
+
+// Quantas inscrições ativas um evento tem
+function countEventRegistrations(eventId) {
+  return getActiveRegistrations().filter(function (registration) {
+    return registration.eventId === eventId;
+  }).length;
+}
+
+// Verdadeiro se o evento já atingiu a capacidade
+function isEventFull(eventId) {
+  const event = findById(db.events, eventId);
+  return countEventRegistrations(eventId) >= event.capacity;
+}
+
+// Classe CSS da etiqueta de status
+function getStatusClass(status) {
+  if (status === "Pendente" || status === "Rascunho") return "pending";
+  if (status === "Finalizado") return "finished";
+  if (status === "Cancelada") return "cancelled";
+  return "";
+}
+
+// Mostra uma mensagem no canto da tela por 3 segundos (RF14).
+// type = "success" (verde) ou "error" (vermelho)
+function showToast(message, type) {
+  const toast = document.createElement("div");
+  toast.className = "toast";
+  if (type === "error") {
+    toast.classList.add("error");
+  }
+  toast.textContent = message;
+
+  document.getElementById("toastArea").appendChild(toast);
+
+  setTimeout(function () {
+    toast.remove();
+  }, 3000);
+}
+
+// Preenche um <select> com uma lista (eventos, participantes ou palestrantes)
+function fillSelect(selectId, list, selectedId, emptyText) {
+  const select = document.getElementById(selectId);
+  let options = '<option value="">' + emptyText + "</option>";
+
+  list.forEach(function (item) {
+    const selected = item.id === selectedId ? " selected" : "";
+    options += '<option value="' + item.id + '"' + selected + ">" + escapeHTML(item.name) + "</option>";
+  });
+
+  select.innerHTML = options;
+}
+
+
+/* ---------- 3. Login e logout ---------- */
+
+function handleLogin(event) {
+  event.preventDefault(); // não deixa o formulário recarregar a página
+
+  const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password = document.getElementById("loginPassword").value;
+
+  if (email !== DEMO_EMAIL || password !== DEMO_PASSWORD) {
+    showToast("E-mail ou senha incorretos.", "error");
+    return;
+  }
+
+  localStorage.setItem("eventhub_logged", "true");
+  showApp();
+  showToast("Bem-vindo(a) ao EventHub!", "success");
+}
+
+// Mostra ou oculta a senha trocando o type do input (RF01)
+function togglePassword() {
+  const input = document.getElementById("loginPassword");
+  const button = document.getElementById("togglePassword");
+
+  if (input.type === "password") {
+    input.type = "text";
+    button.innerHTML = '<i class="bi bi-eye-slash"></i>';
+    button.setAttribute("aria-label", "Ocultar senha");
+  } else {
+    input.type = "password";
+    button.innerHTML = '<i class="bi bi-eye"></i>';
+    button.setAttribute("aria-label", "Mostrar senha");
+  }
+}
+
+function logout() {
+  localStorage.removeItem("eventhub_logged");
+  document.getElementById("loginForm").reset();
+  document.getElementById("appShell").classList.add("hidden");
+  document.getElementById("loginScreen").classList.remove("hidden");
+  showToast("Você saiu do sistema.", "success");
+}
+
+function showApp() {
+  document.getElementById("loginScreen").classList.add("hidden");
+  document.getElementById("appShell").classList.remove("hidden");
+  showPage("dashboard");
+}
+
+
+/* ---------- 4. Tema claro / escuro (RF02) ---------- */
+
+function applyTheme(isDark) {
+  // Liga ou desliga a classe "dark" na tag <html>; o CSS troca as cores.
+  // Usamos o <html> porque o DataTables também reconhece "html.dark"
+  // e aplica o tema escuro dele (paginação, busca, linhas da tabela).
+  document.documentElement.classList.toggle("dark", isDark);
+
+  // Salva a escolha para a próxima visita
+  localStorage.setItem("eventhub_theme", isDark ? "dark" : "light");
+
+  // Atualiza o ícone do botão e a chave em Configurações
+  const icon = isDark ? "bi-sun" : "bi-moon-stars";
+  document.getElementById("themeToggle").innerHTML = '<i class="bi ' + icon + '"></i>';
+  document.getElementById("settingsTheme").checked = isDark;
+}
+
+function toggleTheme() {
+  const isDarkNow = document.documentElement.classList.contains("dark");
+  applyTheme(!isDarkNow);
+}
+
+
+/* ---------- 5. Navegação entre telas ---------- */
+
+const PAGE_TITLES = {
+  dashboard: "Visão geral",
+  events: "Eventos",
+  participants: "Participantes",
+  registrations: "Inscrições",
+  speakers: "Palestrantes",
+  schedule: "Programação",
+  reports: "Relatórios",
+  settings: "Configurações"
+};
+
+// Mostra só a section da tela escolhida e marca o item do menu
+function showPage(pageName) {
+  document.querySelectorAll(".page").forEach(function (page) {
+    page.classList.toggle("active", page.id === "page-" + pageName);
+  });
+
+  document.querySelectorAll(".nav-link").forEach(function (link) {
+    link.classList.toggle("active", link.dataset.page === pageName);
+  });
+
+  document.getElementById("pageTitle").textContent = PAGE_TITLES[pageName];
+  document.getElementById("sidebar").classList.remove("open"); // fecha o menu no celular
+
   renderAll();
 }
-function renderAll() {
-  renderDashboard(); renderEvents(); renderParticipants(); renderRegistrations(); renderSpeakers(); renderSchedule(); renderReports();
-}
-function renderDashboard() {
-  const regs=db.registrations.filter(r=>r.status!=="Cancelada");
-  $("#statEvents").textContent=db.events.length;
-  $("#statParticipants").textContent=db.participants.length;
-  $("#statRegistrations").textContent=regs.length;
-  $("#statRevenue").textContent=money(regs.reduce((sum,r)=>{const e=db.events.find(x=>x.id===r.eventId);return sum+(e?Number(e.price)||0:0)},0));
-  const counts=db.events.map(e=>({name:e.name,count:regs.filter(r=>r.eventId===e.id).length})).slice(0,5);
-  const max=Math.max(1,...counts.map(x=>x.count));
-  $("#registrationChart").innerHTML=counts.length?counts.map(x=>`<div class="bar-item"><b>${x.count}</b><div class="bar-track"><div class="bar-fill" style="height:${Math.max(4,x.count/max*100)}%"></div></div><small title="${escapeHTML(x.name)}">${escapeHTML(x.name)}</small></div>`).join(""):'<p>Nenhum dado para exibir.</p>';
-  const upcoming=db.events.filter(e=>e.date>=isoDate(today)&&e.status!=="Finalizado").sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
-  $("#upcomingList").innerHTML=upcoming.length?upcoming.map(e=>`<div class="upcoming-item"><div class="date-tile"><b>${new Date(e.date+"T12:00:00").getDate()}</b><small>${new Date(e.date+"T12:00:00").toLocaleDateString("pt-BR",{month:"short"})}</small></div><div><strong>${escapeHTML(e.name)}</strong><small>${dateBR(e.date)} · ${escapeHTML(e.location)}</small></div></div>`).join(""):'<p>Nenhum evento próximo.</p>';
-  $("#recentEvents").innerHTML=db.events.slice().sort((a,b)=>b.id-a.id).slice(0,4).map(e=>`<tr><td><strong>${escapeHTML(e.name)}</strong></td><td>${dateBR(e.date)}</td><td>${escapeHTML(e.location)}</td><td><span class="status ${statusClass(e.status)}">${e.status}</span></td></tr>`).join("");
-}
-function renderEvents() {
-  const search=($("#eventSearch")?.value||"").toLowerCase(), filter=$("#eventStatusFilter")?.value||"";
-  const list=db.events.filter(e=>(e.name+" "+e.location+" "+(e.city||"")+" "+e.category).toLowerCase().includes(search)&&(!filter||e.status===filter));
-  if(eventsTable){eventsTable.destroy();eventsTable=null;}
-  $("#eventsBody").innerHTML=list.map(e=>`<tr><td><strong>${escapeHTML(e.name)}</strong><br><small>${escapeHTML(e.category||"Evento")}</small></td><td>${dateBR(e.date)} · ${escapeHTML(e.time||"")}</td><td>${escapeHTML([e.location,e.city].filter(Boolean).join(", "))}</td><td><span class="status ${statusClass(e.status)}">${escapeHTML(e.status)}</span></td><td>${db.registrations.filter(r=>r.eventId===e.id&&r.status!=="Cancelada").length} / ${Number(e.capacity)||0}</td><td><button class="small-action" data-view-event="${e.id}">Detalhes</button> <button class="small-action" data-edit="event" data-id="${e.id}">Editar</button> <button class="small-action danger" data-delete="event" data-id="${e.id}">Excluir</button></td></tr>`).join("");
-  if(window.DataTable) eventsTable=new DataTable("#eventsTable",{pageLength:5,order:[],language:{search:"Buscar:",lengthMenu:"Mostrar _MENU_",info:"Mostrando _START_ a _END_ de _TOTAL_",infoEmpty:"Nenhum evento",zeroRecords:"Nenhum evento encontrado",paginate:{first:"Primeira",last:"Última",next:"Próxima",previous:"Anterior"}}});
-}
-function renderParticipants() {
-  if(dataTable){dataTable.destroy();dataTable=null;}
-  $("#participantsBody").innerHTML=db.participants.map(p=>`<tr><td><strong>${escapeHTML(p.name)}</strong></td><td>${escapeHTML(p.cpf||"—")}</td><td>${escapeHTML(p.email)}</td><td>${escapeHTML(p.phone||"—")}</td><td>${escapeHTML(eventName(p.eventId))}</td><td><span class="status ${p.status==="Pendente"?"pending":""}">${escapeHTML(p.status)}</span></td><td><button class="small-action" data-edit="participant" data-id="${p.id}">Editar</button> <button class="small-action danger" data-delete="participant" data-id="${p.id}">Excluir</button></td></tr>`).join("");
-  if(window.DataTable) dataTable=new DataTable("#participantsTable",{pageLength:5,order:[],language:{search:"Buscar:",lengthMenu:"Mostrar _MENU_",info:"Mostrando _START_ a _END_ de _TOTAL_",infoEmpty:"Nenhum registro",zeroRecords:"Nenhum participante encontrado",paginate:{first:"Primeira",last:"Última",next:"Próxima",previous:"Anterior"}}});
-}
-function renderRegistrations() {
-  const active=db.registrations.filter(r=>r.status!=="Cancelada");
-  $("#regTotal").textContent=active.length; $("#regPresent").textContent=active.filter(r=>r.checked).length; $("#regPending").textContent=active.filter(r=>!r.checked).length;
-  $("#registrationsBody").innerHTML=db.registrations.map(r=>`<tr><td>${escapeHTML(participantName(r.participantId))}</td><td>${escapeHTML(eventName(r.eventId))}</td><td>${dateBR(r.date)}</td><td><span class="status ${statusClass(r.status)}">${r.status}</span></td><td>${r.checked?'<span class="status">Presente</span>':'<span class="status pending">Pendente</span>'}</td><td>${r.status!=="Cancelada"?`<button class="small-action" data-checkin="${r.id}">${r.checked?"Desfazer":"Check-in"}</button> <button class="small-action danger" data-cancel-reg="${r.id}">Cancelar</button>`:"—"}</td></tr>`).join("");
-}
-function renderSpeakers() {
-  $("#speakersGrid").innerHTML=db.speakers.length?db.speakers.map(s=>`<article class="speaker-card"><div class="speaker-avatar"><i class="bi bi-person"></i></div><h3>${escapeHTML(s.name)}</h3><p>${escapeHTML(s.role)}</p><span class="soft-tag">${escapeHTML(eventName(s.eventId))}</span><p>${escapeHTML(s.bio||"")}</p><div class="event-actions"><button class="small-action" data-edit="speaker" data-id="${s.id}">Editar</button><button class="small-action danger" data-delete="speaker" data-id="${s.id}">Excluir</button></div></article>`).join(""):'<div class="panel"><p>Nenhum palestrante cadastrado.</p></div>';
-}
-function renderSchedule() {
-  const list=db.sessions.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
-  $("#scheduleList").innerHTML=list.length?list.map(s=>`<div class="schedule-item"><div class="schedule-time">${escapeHTML(s.time)}<p>${dateBR(s.date)}</p></div><div><strong>${escapeHTML(s.title)}</strong><p>${escapeHTML(eventName(s.eventId))} · ${escapeHTML(speakerName(s.speakerId))} · ${escapeHTML(s.room||"Local a definir")}</p></div><div><button class="small-action" data-edit="session" data-id="${s.id}">Editar</button> <button class="small-action danger" data-delete="session" data-id="${s.id}">Excluir</button></div></div>`).join(""):'<p>Nenhuma atividade cadastrada.</p>';
-}
-function renderReports() {
-  const active=db.registrations.filter(r=>r.status!=="Cancelada"), capacity=db.events.reduce((s,e)=>s+(Number(e.capacity)||0),0);
-  const occupancy=capacity?Math.round(active.length/capacity*100):0;
-  const revenue=active.reduce((s,r)=>s+(Number(db.events.find(e=>e.id===r.eventId)?.price)||0),0);
-  $("#occupancyRate").textContent=occupancy+"%"; $("#checkinCount").textContent=active.filter(r=>r.checked).length; $("#publishedCount").textContent=db.events.filter(e=>e.status==="Publicado").length; $("#reportRevenue").textContent=money(revenue);
-  $("#reportBody").innerHTML=db.events.map(e=>{const n=active.filter(r=>r.eventId===e.id).length;return `<tr><td><strong>${escapeHTML(e.name)}</strong></td><td>${e.capacity}</td><td>${n}</td><td>${e.capacity?Math.round(n/e.capacity*100):0}%</td><td>${money(n*e.price)}</td></tr>`}).join("");
-}
-function escapeHTML(value) { return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-const selectOptions=(items,valueFn,labelFn,empty="Selecione",selectedValue=null)=>`<option value="">${empty}</option>`+items.map(x=>`<option value="${valueFn(x)}" ${selectedValue!==null&&Number(valueFn(x))===Number(selectedValue)?"selected":""}>${escapeHTML(labelFn(x))}</option>`).join("");
-function field(label,name,value="",type="text",full=false,extra="") {return `<div class="field ${full?"full":""}"><label for="f_${name}">${label}</label><input id="f_${name}" name="${name}" type="${type}" value="${escapeHTML(value)}" ${extra}></div>`;}
-function selectField(label,name,items,value,labelFn,full=false) {return `<div class="field ${full?"full":""}"><label for="f_${name}">${label}</label><select id="f_${name}" name="${name}" required>${selectOptions(items,x=>x.id,labelFn,"Selecione",value)}</select></div>`;}
-function openModal(type,id=null) {
-  modalType=type; editing=id; const item=id?getCollection(type).find(x=>x.id===id):{};
-  const titles={event:id?"Editar evento":"Novo evento",participant:id?"Editar participante":"Novo participante",registration:"Nova inscrição",speaker:id?"Editar palestrante":"Novo palestrante",session:id?"Editar atividade":"Nova atividade"};
-  $("#modalTitle").textContent=titles[type]; let html="";
-  if(type==="event"){
-    html=field("Nome do evento","name",item.name||"", "text",true,"required")+`<div class="field"><label>Categoria</label><select name="category"><option>Tecnologia</option><option>Design</option><option>Negócios</option><option>Educação</option><option>Entretenimento</option><option>Outro</option></select></div>`+field("Data","date",item.date||plusDays(15),"date",false,"required")+field("Horário","time",item.time||"09:00","time",false,"required")+field("Local / endereço","location",item.location||"","text",false,"required")+field("Cidade","city",item.city||item.location||"","text",false,'required placeholder="Ex.: Blumenau, SC"')+field("Capacidade","capacity",item.capacity||100,"number",false,'min="1" required')+field("Valor (R$)","price",item.price??0,"number",false,'min="0" step="0.01"')+`<div class="field"><label>Status</label><select name="status"><option>Publicado</option><option>Rascunho</option><option>Finalizado</option></select></div><div class="field full"><label>Descrição</label><textarea name="description">${escapeHTML(item.description||"")}</textarea></div><div class="field full"><label>Localização e previsão do tempo</label><div class="api-key-row"><button type="button" id="weatherLookupBtn" class="btn btn-outline"><i class="bi bi-cloud-sun"></i> Consultar clima da cidade</button></div><small id="weatherResult" class="muted">Consulta API Ninjas + OpenWeatherMap; configure as chaves em Configurações.</small></div><input type="hidden" name="latitude" value="${escapeHTML(item.latitude??"")}"><input type="hidden" name="longitude" value="${escapeHTML(item.longitude??"")}"><input type="hidden" name="weather" value='${escapeHTML(item.weather?JSON.stringify(item.weather):"")}'>`;
-  } else if(type==="participant"){
-    html=field("Nome completo","name",item.name||"","text",true,"required")+field("CPF","cpf",item.cpf||"","text",false,'inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required')+field("E-mail","email",item.email||"","email",false,"required")+field("Telefone","phone",item.phone||"")+selectField("Evento","eventId",db.events,item.eventId,e=>e.name,true)+`<div class="field"><label>Status</label><select name="status"><option>Confirmado</option><option>Pendente</option></select></div>`;
-  } else if(type==="registration"){
-    html=selectField("Participante","participantId",db.participants,null,p=>p.name,true)+selectField("Evento","eventId",db.events,null,e=>e.name,true)+field("Data da inscrição","date",isoDate(today),"date")+`<div class="field full"><label>Status</label><select name="status"><option>Confirmada</option><option>Pendente</option></select></div>`;
-  } else if(type==="speaker"){
-    html=field("Nome","name",item.name||"","text",true,"required")+field("Especialidade / cargo","role",item.role||"","text",true,"required")+selectField("Evento","eventId",db.events,item.eventId,e=>e.name,true)+`<div class="field full"><label>Biografia</label><textarea name="bio">${escapeHTML(item.bio||"")}</textarea></div>`;
-  } else if(type==="session"){
-    html=field("Título da atividade","title",item.title||"","text",true,"required")+field("Data","date",item.date||plusDays(15),"date")+field("Horário","time",item.time||"09:00","time")+field("Sala / local","room",item.room||"")+selectField("Evento","eventId",db.events,item.eventId,e=>e.name)+selectField("Palestrante","speakerId",db.speakers,item.speakerId,s=>s.name);
-  }
-  $("#modalFields").innerHTML=html;
-  const form=$("#modalForm"); if(type==="event"&&item.category) form.elements.category.value=item.category;
-  if(type==="event"&&item.status) form.elements.status.value=item.status;
-  if(type==="participant"&&item.status) form.elements.status.value=item.status;
-  $("#modalBackdrop").classList.remove("hidden");
-  if(type==="event"&&item.weather) $("#weatherResult").textContent=`Previsão salva: ${item.weather.description}, ${item.weather.min}°C a ${item.weather.max}°C.`;
-}
-function showEventDetails(id){
-  const e=db.events.find(item=>item.id===id); if(!e)return;
-  modalType="details"; editing=null; $("#modalTitle").textContent="Detalhes do evento";
-  const regs=db.registrations.filter(r=>r.eventId===id&&r.status!=="Cancelada");
-  const weather=e.weather?`<p><strong>Clima:</strong> ${escapeHTML(e.weather.description)} · ${e.weather.min}°C a ${e.weather.max}°C (previsão para ${dateBR(e.weather.date)})</p>`:'<p><strong>Clima:</strong> sem previsão salva. Edite o evento e consulte o clima para carregar os dados.</p>';
-  $("#modalFields").innerHTML=`<div class="field full"><h3>${escapeHTML(e.name)}</h3><p>${escapeHTML(e.description||"Sem descrição.")}</p><p><strong>Data:</strong> ${dateBR(e.date)} às ${escapeHTML(e.time||"—")}</p><p><strong>Local:</strong> ${escapeHTML([e.location,e.city].filter(Boolean).join(", "))}</p><p><strong>Vagas:</strong> ${regs.length} de ${Number(e.capacity)||0} · ${escapeHTML(e.status)}</p><p><strong>Palestrantes:</strong> ${db.speakers.filter(s=>s.eventId===id).map(s=>escapeHTML(s.name)).join(", ")||"A definir"}</p>${weather}</div>`;
-  $("#modalForm").querySelector(".modal-actions").classList.add("hidden"); $("#modalBackdrop").classList.remove("hidden");
-}
-function getCollection(type){return db[({event:"events",participant:"participants",registration:"registrations",speaker:"speakers",session:"sessions"})[type]];}
-function closeModal(){ $("#modalBackdrop").classList.add("hidden"); $("#modalForm").reset(); $("#modalForm").querySelector(".modal-actions").classList.remove("hidden"); editing=null; modalType=null; }
-function saveModal(event) {
-  event.preventDefault(); const form=new FormData(event.currentTarget); const data=Object.fromEntries(form.entries());
-  const numeric=["capacity","price","eventId","participantId","speakerId"]; numeric.forEach(k=>{if(data[k]!==undefined)data[k]=data[k]===""?null:Number(data[k]);});
-  if(modalType==="event"&&(!data.name||!data.location||!data.city||!data.date||!data.capacity||Number(data.capacity)<1)){toast("Preencha nome, data, local, cidade e uma capacidade válida.",true);return;}
-  if(modalType==="participant"){
-    const cpf=data.cpf.replace(/\D/g,"");
-    if(cpf.length!==11){toast("Informe um CPF com 11 dígitos.",true);return;}
-    if(db.participants.some(p=>p.cpf&&p.cpf.replace(/\D/g,"")===cpf&&p.id!==editing)){toast("Já existe um participante cadastrado com este CPF.",true);return;}
-    if(!editing&&data.eventId){const eventRecord=db.events.find(e=>e.id===data.eventId);if(eventRecord&&db.registrations.filter(r=>r.eventId===eventRecord.id&&r.status!=="Cancelada").length>=Number(eventRecord.capacity)){toast("Este evento atingiu a capacidade máxima.",true);return;}}
-    data.cpf=cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4");
-  }
-  if(modalType==="registration"){
-    if(!data.participantId||!data.eventId){toast("Selecione participante e evento.",true);return;}
-    const duplicate=db.registrations.some(r=>r.participantId===data.participantId&&r.eventId===data.eventId&&r.status!=="Cancelada");
-    if(duplicate){toast("Este participante já possui inscrição ativa neste evento.",true);return;}
-    const eventRecord=db.events.find(e=>e.id===data.eventId);
-    if(eventRecord&&db.registrations.filter(r=>r.eventId===eventRecord.id&&r.status!=="Cancelada").length>=Number(eventRecord.capacity)){toast("Este evento atingiu a capacidade máxima.",true);return;}
-    data.checked=false;
-  }
-  if(modalType==="event"){
-    data.latitude=data.latitude===""?null:Number(data.latitude); data.longitude=data.longitude===""?null:Number(data.longitude);
-    try{data.weather=data.weather?JSON.parse(data.weather):null;}catch{data.weather=null;}
-  }
-  const collection=getCollection(modalType);
-  if(editing){const index=collection.findIndex(x=>x.id===editing);collection[index]={...collection[index],...data};toast("Informações atualizadas com sucesso.");}
-  else {data.id=uid(collection);if(modalType==="registration"&&!data.status)data.status="Confirmada";collection.push(data);toast("Cadastro realizado com sucesso.");}
-  if(modalType==="participant"&&!editing&&data.eventId){db.registrations.push({id:uid(db.registrations),participantId:data.id,eventId:data.eventId,date:isoDate(today),status:"Confirmada",checked:false});}
-  saveDB();closeModal();renderAll();
-}
-function deleteItem(type,id) {
-  if(!confirm("Tem certeza de que deseja excluir este registro?"))return;
-  const collection=getCollection(type); const index=collection.findIndex(x=>x.id===id);
-  if(index<0){toast("Registro não encontrado.",true);return;}
-  collection.splice(index,1);
-  if(type==="event"){db.registrations=db.registrations.filter(r=>r.eventId!==id);db.sessions=db.sessions.filter(s=>s.eventId!==id);db.speakers=db.speakers.filter(s=>s.eventId!==id);}
-  if(type==="participant")db.registrations=db.registrations.filter(r=>r.participantId!==id);
-  saveDB();renderAll();toast("Registro excluído.");
-}
-function exportCSV(){
-  const rows=[["Evento","Data","Capacidade","Inscritos","Ocupação","Receita"],...db.events.map(e=>{const n=db.registrations.filter(r=>r.eventId===e.id&&r.status!=="Cancelada").length;return [e.name,dateBR(e.date),e.capacity,n,(e.capacity?Math.round(n/e.capacity*100):0)+"%",money(n*e.price)]})];
-  const csv="\uFEFF"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(";")).join("\n");
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="relatorio-eventhub.csv";a.click();URL.revokeObjectURL(a.href);toast("Relatório exportado.");
+
+function toggleMobileMenu() {
+  document.getElementById("sidebar").classList.toggle("open");
 }
 
-$("#loginForm").addEventListener("submit",e=>{e.preventDefault();const email=$("#loginEmail").value.trim().toLowerCase(),password=$("#loginPassword").value;if(email!=="admin@eventhub.com"||password!=="123456"){toast("E-mail ou senha incorretos. Use as credenciais demonstrativas informadas.",true);return;}$("#loginScreen").classList.add("hidden");$("#appShell").classList.remove("hidden");localStorage.setItem("eventhub_logged","true");showPage("dashboard");});
-$(".toggle-password").addEventListener("click",()=>{const input=$("#loginPassword"),show=input.type==="password";input.type=show?"text":"password";$(".toggle-password").innerHTML=show?'<i class="bi bi-eye-slash"></i>':'<i class="bi bi-eye"></i>';});
-$("#logoutBtn").addEventListener("click",()=>{localStorage.removeItem("eventhub_logged");$("#appShell").classList.add("hidden");$("#loginScreen").classList.remove("hidden");toast("Você saiu do sistema.");});
-$("#themeToggle").addEventListener("click",()=>applyTheme(!document.body.classList.contains("dark")));
-$("#settingsTheme").addEventListener("change",e=>applyTheme(e.target.checked));
-$("#mobileMenu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
-$("#closeModal").addEventListener("click",closeModal);$("#cancelModal").addEventListener("click",closeModal);$("#modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop")closeModal();});
-$("#modalForm").addEventListener("submit",saveModal);
-document.addEventListener("click",e=>{
-  const detail=e.target.closest("[data-view-event]");if(detail){showEventDetails(Number(detail.dataset.viewEvent));return;}
-  const page=e.target.closest("[data-page]");if(page){showPage(page.dataset.page);return;}
-  const action=e.target.closest("[data-action]");if(action){openModal(({ "new-event":"event","new-participant":"participant","new-registration":"registration","new-speaker":"speaker","new-session":"session"})[action.dataset.action]);return;}
-  const edit=e.target.closest("[data-edit]");if(edit){openModal(edit.dataset.edit,Number(edit.dataset.id));return;}
-  const del=e.target.closest("[data-delete]");if(del){deleteItem(del.dataset.delete,Number(del.dataset.id));return;}
-  const check=e.target.closest("[data-checkin]");if(check){const r=db.registrations.find(x=>x.id===Number(check.dataset.checkin));r.checked=!r.checked;saveDB();renderAll();toast(r.checked?"Check-in confirmado!":"Check-in desfeito.");return;}
-  const cancel=e.target.closest("[data-cancel-reg]");if(cancel){const r=db.registrations.find(x=>x.id===Number(cancel.dataset.cancelReg));r.status="Cancelada";saveDB();renderAll();toast("Inscrição cancelada.");}
-});
-$("#eventSearch").addEventListener("input",renderEvents);$("#eventStatusFilter").addEventListener("change",renderEvents);
-$("#exportReport").addEventListener("click",exportCSV);
-$("#saveApiKey").addEventListener("click",()=>{const key=$("#ninjasKey").value.trim();if(!key){toast("Informe uma chave válida.",true);return;}localStorage.setItem("eventhub_ninjas_key",key);$("#ninjasKey").value="";toast("Chave salva neste navegador.");});
-$("#saveWeatherKey").addEventListener("click",()=>{const key=$("#weatherKey").value.trim();if(!key){toast("Informe uma chave OpenWeatherMap válida.",true);return;}localStorage.setItem("eventhub_weather_key",key);$("#weatherKey").value="";toast("Chave OpenWeatherMap salva neste navegador.");});
-$("#cepSearch").addEventListener("click",async()=>{const out=$("#cepResult");out.textContent="Consultando...";try{const d=await Integrations.buscarCep($("#cepInput").value);out.textContent=`${d.street||"Logradouro não informado"}, ${d.neighborhood||""} - ${d.city}/${d.state}`;}catch(e){out.textContent=e.message;toast(e.message,true);}});
-document.addEventListener("click",async e=>{if(e.target.closest("#weatherLookupBtn")){const city=$("#f_city").value.trim(),date=$("#f_date").value,out=$("#weatherResult");if(!city||!date){out.textContent="Preencha a cidade e a data do evento.";return;}out.textContent="Consultando localização e previsão...";try{const places=await Integrations.buscarCidadeNinjas(city);if(!places.length)throw new Error("Cidade não encontrada pela API Ninjas.");const place=places[0],weather=await Integrations.buscarClima(place.latitude,place.longitude,date);$("#modalForm").elements.latitude.value=place.latitude;$("#modalForm").elements.longitude.value=place.longitude;$("#modalForm").elements.weather.value=JSON.stringify(weather);out.textContent=`${place.state||city}, ${place.country||""} · ${weather.description}, ${weather.min}°C a ${weather.max}°C em ${dateBR(date)} (lat. ${place.latitude}, long. ${place.longitude}).`;}catch(err){out.textContent=err.message;toast(err.message,true);}}});
-$("#todayLabel").textContent=today.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
-applyTheme(localStorage.getItem("eventhub_theme")==="dark");
-if(localStorage.getItem("eventhub_ninjas_key"))$("#ninjasKey").placeholder="Chave salva (digite para substituir)";
-if(localStorage.getItem("eventhub_weather_key"))$("#weatherKey").placeholder="Chave salva (digite para substituir)";
-if(localStorage.getItem("eventhub_logged")==="true"){ $("#loginScreen").classList.add("hidden");$("#appShell").classList.remove("hidden"); }
-renderAll();
+
+/* ---------- 6. Janelas (modais) ---------- */
+
+function openModal(modalId) {
+  document.getElementById(modalId).classList.remove("hidden");
+}
+
+function closeModal(modalId) {
+  document.getElementById(modalId).classList.add("hidden");
+}
+
+
+
+// --- Janela de confirmação (usada antes de excluir ou cancelar) ---
+// Guarda o que deve acontecer se a pessoa clicar em "Excluir"
+let actionToConfirm = null;
+
+function askConfirmation(title, message, buttonText, action) {
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmMessage").textContent = message;
+  document.getElementById("confirmBtn").textContent = buttonText;
+  actionToConfirm = action;
+  openModal("modal-confirm");
+}
+
+function runConfirmedAction() {
+  closeModal("modal-confirm");
+  if (actionToConfirm) {
+    actionToConfirm();
+    actionToConfirm = null;
+  }
+}
+
+
+/* ---------- 7. Dashboard ---------- */
+
+function renderDashboard() {
+  const active = getActiveRegistrations();
+
+  // Cards do topo
+  document.getElementById("statEvents").textContent = db.events.length;
+  document.getElementById("statParticipants").textContent = db.participants.length;
+  document.getElementById("statRegistrations").textContent = active.length;
+  document.getElementById("statRevenue").textContent = formatMoney(calculateRevenue(active));
+
+  renderRegistrationChart();
+  renderUpcomingEvents();
+}
+
+// Soma o valor de inscrição de cada inscrição ativa
+function calculateRevenue(registrations) {
+  let total = 0;
+  registrations.forEach(function (registration) {
+    const event = findById(db.events, registration.eventId);
+    if (event) total += Number(event.price);
+  });
+  return total;
+}
+
+// Gráfico de barras feito com divs: a altura da barra é proporcional às inscrições
+function renderRegistrationChart() {
+  const chart = document.getElementById("registrationChart");
+
+  if (db.events.length === 0) {
+    chart.innerHTML = "<p>Nenhum evento cadastrado.</p>";
+    return;
+  }
+
+  // Descobre o maior número para ser a barra de 100%
+  let biggest = 1;
+  db.events.forEach(function (event) {
+    biggest = Math.max(biggest, countEventRegistrations(event.id));
+  });
+
+  let html = "";
+  db.events.slice(0, 6).forEach(function (event) {
+    const count = countEventRegistrations(event.id);
+    const height = (count / biggest) * 100;
+    html +=
+      '<div class="bar-item">' +
+        "<b>" + count + "</b>" +
+        '<div class="bar-track"><div class="bar-fill" style="height:' + height + '%"></div></div>' +
+        '<small title="' + escapeHTML(event.name) + '">' + escapeHTML(event.name) + "</small>" +
+      "</div>";
+  });
+  chart.innerHTML = html;
+}
+
+function renderUpcomingEvents() {
+  const today = addDays(0);
+
+  const upcoming = db.events
+    .filter(function (event) {
+      return event.date >= today && event.status !== "Finalizado";
+    })
+    .sort(function (a, b) {
+      return a.date.localeCompare(b.date); // ordena pela data
+    })
+    .slice(0, 4);
+
+  const list = document.getElementById("upcomingList");
+
+  if (upcoming.length === 0) {
+    list.innerHTML = "<p>Nenhum evento próximo.</p>";
+    return;
+  }
+
+  const months = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  let html = "";
+  upcoming.forEach(function (event) {
+    const parts = event.date.split("-");
+    html +=
+      '<div class="upcoming-item">' +
+        '<div class="date-tile"><b>' + parts[2] + "</b><small>" + months[Number(parts[1]) - 1] + "</small></div>" +
+        "<div><strong>" + escapeHTML(event.name) + "</strong>" +
+        "<small>" + formatDate(event.date) + " · " + escapeHTML(event.location) + "</small></div>" +
+      "</div>";
+  });
+  list.innerHTML = html;
+}
+
+
+/* ---------- 8. Eventos ---------- */
+
+function renderEvents() {
+  // 1) Desfaz o DataTables anterior antes de redesenhar a tabela
+  if (eventsTable) {
+    eventsTable.destroy();
+    eventsTable = null;
+  }
+
+  // 2) Aplica o filtro de status escolhido
+  const statusFilter = document.getElementById("eventStatusFilter").value;
+  const events = db.events.filter(function (event) {
+    return statusFilter === "" || event.status === statusFilter;
+  });
+
+  // 3) Monta as linhas da tabela
+  let rows = "";
+  events.forEach(function (event) {
+    rows +=
+      "<tr>" +
+        "<td><strong>" + escapeHTML(event.name) + "</strong><br><small>" + escapeHTML(event.category) + "</small></td>" +
+        "<td>" + formatDate(event.date) + " · " + escapeHTML(event.time) + "</td>" +
+        "<td>" + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</td>" +
+        '<td><span class="status ' + getStatusClass(event.status) + '">' + event.status + "</span></td>" +
+        "<td>" + countEventRegistrations(event.id) + " / " + event.capacity + "</td>" +
+        "<td>" +
+          iconButton("btn-event-details", "Ver detalhes", "bi-eye", event.id) +
+          iconButton("btn-event-edit", "Editar", "bi-pencil", event.id) +
+          iconButton("btn-event-delete", "Excluir", "bi-trash", event.id, true) +
+        "</td>" +
+      "</tr>";
+  });
+  document.getElementById("eventsBody").innerHTML = rows;
+
+  // 4) Liga os botões de cada linha (antes do DataTables paginar)
+  connectButtons(".btn-event-details", showEventDetails);
+  connectButtons(".btn-event-edit", openEventForm);
+  connectButtons(".btn-event-delete", deleteEvent);
+
+  // 5) Transforma a tabela em DataTables: busca, ordenação e paginação (RF05)
+  eventsTable = new DataTable("#eventsTable", {
+    pageLength: 5,
+    lengthMenu: [5, 10, 25],
+    order: [],
+    autoWidth: false,
+    language: TABLE_LANGUAGE
+  });
+}
+
+// Liga um clique em todos os botões de uma classe.
+// A função recebe o id guardado no atributo data-id do botão.
+function connectButtons(selector, action) {
+  document.querySelectorAll(selector).forEach(function (button) {
+    button.addEventListener("click", function () {
+      action(Number(button.dataset.id));
+    });
+  });
+}
+
+// Cria o HTML de um botão de ação com ícone.
+// "tooltip" é a legenda que aparece ao passar o mouse (feita no CSS com data-tooltip)
+// e também é lida por leitores de tela (aria-label).
+function iconButton(className, tooltip, iconName, id, isDanger) {
+  const danger = isDanger ? " danger" : "";
+  return '<button class="icon-action' + danger + " " + className + '" type="button"' +
+    ' data-id="' + id + '" data-tooltip="' + tooltip + '" aria-label="' + tooltip + '">' +
+    '<i class="bi ' + iconName + '"></i></button>';
+}
+
+// Abre o formulário de evento: vazio (novo) ou preenchido (editar)
+function openEventForm(eventId) {
+  document.getElementById("eventForm").reset();
+  editingEventId = eventId || null;
+  pendingWeather = null; // limpa a previsão de uma consulta anterior
+  document.getElementById("cepMessage").textContent = "Digite o CEP para preencher o endereço.";
+  document.getElementById("weatherMessage").textContent = "Preencha cidade e data. Configure as chaves em Configurações.";
+
+  if (editingEventId) {
+    const event = findById(db.events, editingEventId);
+    document.getElementById("eventFormTitle").textContent = "Editar evento";
+    document.getElementById("eventName").value = event.name;
+    document.getElementById("eventCategory").value = event.category;
+    document.getElementById("eventStatus").value = event.status;
+    document.getElementById("eventDate").value = event.date;
+    document.getElementById("eventTime").value = event.time;
+    document.getElementById("eventCep").value = event.cep || "";
+    document.getElementById("eventLocation").value = event.location;
+    document.getElementById("eventCity").value = event.city;
+    document.getElementById("eventCapacity").value = event.capacity;
+    document.getElementById("eventPrice").value = event.price;
+    document.getElementById("eventDescription").value = event.description;
+    if (event.weather) {
+      document.getElementById("weatherMessage").textContent = "Previsão salva: " + weatherText(event.weather);
+    }
+  } else {
+    document.getElementById("eventFormTitle").textContent = "Novo evento";
+    document.getElementById("eventDate").value = addDays(7);
+  }
+
+  openModal("modal-event");
+}
+
+function saveEvent(submitEvent) {
+  submitEvent.preventDefault();
+
+  // Lê os campos do formulário
+  const eventData = {
+    name: document.getElementById("eventName").value.trim(),
+    category: document.getElementById("eventCategory").value,
+    status: document.getElementById("eventStatus").value,
+    date: document.getElementById("eventDate").value,
+    time: document.getElementById("eventTime").value,
+    cep: document.getElementById("eventCep").value.trim(),
+    location: document.getElementById("eventLocation").value.trim(),
+    city: document.getElementById("eventCity").value.trim(),
+    capacity: Number(document.getElementById("eventCapacity").value),
+    price: Number(document.getElementById("eventPrice").value),
+    description: document.getElementById("eventDescription").value.trim()
+  };
+
+  if (eventData.capacity < 1) {
+    showToast("A capacidade precisa ser de pelo menos 1 vaga.", "error");
+    return;
+  }
+
+  if (editingEventId) {
+    // Editar: junta os dados novos com os que já existiam (ex.: previsão do tempo)
+    const event = findById(db.events, editingEventId);
+    Object.assign(event, eventData);
+    if (pendingWeather) event.weather = pendingWeather;
+    showToast("Evento atualizado com sucesso.", "success");
+  } else {
+    // Novo: cria um id e adiciona na lista
+    eventData.id = nextId(db.events);
+    eventData.weather = pendingWeather;
+    db.events.push(eventData);
+    showToast("Evento cadastrado com sucesso.", "success");
+  }
+
+  pendingWeather = null;
+  saveData();
+  closeModal("modal-event");
+  renderAll();
+}
+
+function deleteEvent(eventId) {
+  askConfirmation("Excluir evento", "Excluir este evento? As inscrições e a programação dele também serão apagadas.", "Excluir", function () {
+    // Remove o evento
+    db.events = db.events.filter(function (event) {
+      return event.id !== eventId;
+    });
+
+    // Remove o que só existe por causa dele: inscrições e atividades
+    db.registrations = db.registrations.filter(function (registration) {
+      return registration.eventId !== eventId;
+    });
+    db.sessions = db.sessions.filter(function (session) {
+      return session.eventId !== eventId;
+    });
+
+    // Participantes e palestrantes continuam cadastrados, só ficam "Sem evento"
+    db.participants.forEach(function (participant) {
+      if (participant.eventId === eventId) participant.eventId = null;
+    });
+    db.speakers.forEach(function (speaker) {
+      if (speaker.eventId === eventId) speaker.eventId = null;
+    });
+
+    saveData();
+    renderAll();
+    showToast("Evento excluído.", "error");
+  });
+}
+
+function showEventDetails(eventId) {
+  const event = findById(db.events, eventId);
+
+  const speakers = db.speakers
+    .filter(function (speaker) {
+      return speaker.eventId === eventId;
+    })
+    .map(function (speaker) {
+      return escapeHTML(speaker.name);
+    });
+
+  const weather = event.weather ? weatherText(event.weather) : "sem previsão salva (edite o evento e consulte o clima).";
+
+  document.getElementById("detailsTitle").textContent = event.name;
+  document.getElementById("detailsContent").innerHTML =
+    "<p>" + escapeHTML(event.description || "Sem descrição.") + "</p>" +
+    "<p><strong>Data:</strong> " + formatDate(event.date) + " às " + escapeHTML(event.time) + "</p>" +
+    "<p><strong>Local:</strong> " + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</p>" +
+    "<p><strong>Vagas:</strong> " + countEventRegistrations(eventId) + " de " + event.capacity + " ocupadas</p>" +
+    "<p><strong>Status:</strong> " + event.status + "</p>" +
+    "<p><strong>Palestrantes:</strong> " + (speakers.length ? speakers.join(", ") : "a definir") + "</p>" +
+    "<p><strong>Clima:</strong> " + weather + "</p>";
+
+  openModal("modal-details");
+}
+
+// "nublado, 18°C a 25°C em 01/12/2026"
+function weatherText(weather) {
+  return weather.description + ", " + weather.min + "°C a " + weather.max + "°C em " + formatDate(weather.date);
+}
+
+// --- CEP: preenche o endereço automaticamente (RF06) ---
+function handleCepChange() {
+  const cep = document.getElementById("eventCep").value;
+  const message = document.getElementById("cepMessage");
+
+  if (cep.trim() === "") return;
+
+  message.textContent = "Buscando endereço...";
+
+  searchCep(
+    cep,
+    function (address) {
+      // Monta "Rua X, Bairro" e "Cidade, UF" com o que a BrasilAPI devolveu
+      const street = address.street ? address.street + ", " : "";
+      document.getElementById("eventLocation").value = street + (address.neighborhood || "");
+      document.getElementById("eventCity").value = address.city + ", " + address.state;
+      message.textContent = "Endereço preenchido. Complete com o número e o nome do local.";
+    },
+    function (errorMessage) {
+      message.textContent = errorMessage;
+      showToast(errorMessage, "error");
+    }
+  );
+}
+
+// --- Localização (API Ninjas) + clima (OpenWeatherMap) ---
+// A previsão consultada fica guardada aqui até o evento ser salvo
+let pendingWeather = null;
+
+function handleWeatherLookup() {
+  const city = document.getElementById("eventCity").value.trim();
+  const date = document.getElementById("eventDate").value;
+  const message = document.getElementById("weatherMessage");
+
+  if (city === "" || date === "") {
+    message.textContent = "Preencha a cidade e a data do evento.";
+    return;
+  }
+
+  message.textContent = "Consultando localização...";
+
+  // Passo 1: a API Ninjas devolve latitude e longitude da cidade
+  searchCityLocation(
+    city,
+    function (place) {
+      message.textContent = "Localização: " + place.name + " (" + place.state + "). Consultando clima...";
+
+      // Passo 2: com as coordenadas, a OpenWeatherMap devolve a previsão
+      searchWeather(
+        place.latitude,
+        place.longitude,
+        date,
+        function (weather) {
+          pendingWeather = weather;
+          message.textContent = place.name + " (lat. " + place.latitude.toFixed(2) + ", long. " + place.longitude.toFixed(2) + "): " + weatherText(weather);
+          showToast("Previsão do tempo carregada.", "success");
+        },
+        function (errorMessage) {
+          message.textContent = "Localização: " + place.name + ". " + errorMessage;
+        }
+      );
+    },
+    function (errorMessage) {
+      message.textContent = errorMessage;
+      showToast(errorMessage, "error");
+    }
+  );
+}
+
+
+/* ---------- 9. Participantes ---------- */
+
+function renderParticipants() {
+  if (participantsTable) {
+    participantsTable.destroy();
+    participantsTable = null;
+  }
+
+  let rows = "";
+  db.participants.forEach(function (participant) {
+    rows +=
+      "<tr>" +
+        "<td><strong>" + escapeHTML(participant.name) + "</strong></td>" +
+        "<td>" + escapeHTML(participant.cpf) + "</td>" +
+        "<td>" + escapeHTML(participant.email) + "</td>" +
+        "<td>" + escapeHTML(participant.phone || "—") + "</td>" +
+        "<td>" + escapeHTML(getEventName(participant.eventId)) + "</td>" +
+        "<td>" +
+          iconButton("btn-participant-edit", "Editar", "bi-pencil", participant.id) +
+          iconButton("btn-participant-delete", "Excluir", "bi-trash", participant.id, true) +
+        "</td>" +
+      "</tr>";
+  });
+  document.getElementById("participantsBody").innerHTML = rows;
+
+  connectButtons(".btn-participant-edit", openParticipantForm);
+  connectButtons(".btn-participant-delete", deleteParticipant);
+
+  participantsTable = new DataTable("#participantsTable", {
+    pageLength: 5,
+    lengthMenu: [5, 10, 25],
+    order: [],
+    autoWidth: false,
+    language: TABLE_LANGUAGE
+  });
+}
+
+function openParticipantForm(participantId) {
+  document.getElementById("participantForm").reset();
+  editingParticipantId = participantId || null;
+
+  let selectedEvent = null;
+
+  if (editingParticipantId) {
+    const participant = findById(db.participants, editingParticipantId);
+    document.getElementById("participantFormTitle").textContent = "Editar participante";
+    document.getElementById("participantName").value = participant.name;
+    document.getElementById("participantCpf").value = participant.cpf;
+    document.getElementById("participantEmail").value = participant.email;
+    document.getElementById("participantPhone").value = participant.phone;
+    selectedEvent = participant.eventId;
+  } else {
+    document.getElementById("participantFormTitle").textContent = "Novo participante";
+  }
+
+  fillSelect("participantEvent", db.events, selectedEvent, "Selecione o evento");
+  openModal("modal-participant");
+}
+
+function saveParticipant(submitEvent) {
+  submitEvent.preventDefault();
+
+  const cpfNumbers = onlyNumbers(document.getElementById("participantCpf").value);
+  const eventId = Number(document.getElementById("participantEvent").value);
+
+  // Validação 1: CPF com 11 números
+  if (cpfNumbers.length !== 11) {
+    showToast("Informe um CPF com 11 números.", "error");
+    return;
+  }
+
+  // Validação 2: CPF não pode estar em outro participante
+  const cpfInUse = db.participants.some(function (participant) {
+    return onlyNumbers(participant.cpf) === cpfNumbers && participant.id !== editingParticipantId;
+  });
+  if (cpfInUse) {
+    showToast("Já existe um participante com este CPF.", "error");
+    return;
+  }
+
+  // Validação 3: evento lotado (só no cadastro novo, que cria a inscrição)
+  if (!editingParticipantId && isEventFull(eventId)) {
+    showToast("Este evento já atingiu a capacidade máxima.", "error");
+    return;
+  }
+
+  const participantData = {
+    name: document.getElementById("participantName").value.trim(),
+    cpf: formatCpf(cpfNumbers),
+    email: document.getElementById("participantEmail").value.trim(),
+    phone: document.getElementById("participantPhone").value.trim(),
+    eventId: eventId
+  };
+
+  if (editingParticipantId) {
+    Object.assign(findById(db.participants, editingParticipantId), participantData);
+    showToast("Participante atualizado com sucesso.", "success");
+  } else {
+    participantData.id = nextId(db.participants);
+    db.participants.push(participantData);
+    // Todo participante novo já ganha a inscrição no evento escolhido
+    createRegistration(participantData.id, eventId, "Confirmada");
+    showToast("Participante cadastrado e inscrito com sucesso.", "success");
+  }
+
+  saveData();
+  closeModal("modal-participant");
+  renderAll();
+}
+
+function deleteParticipant(participantId) {
+  askConfirmation("Excluir participante", "Excluir este participante? As inscrições dele também serão apagadas.", "Excluir", function () {
+    db.participants = db.participants.filter(function (participant) {
+      return participant.id !== participantId;
+    });
+    db.registrations = db.registrations.filter(function (registration) {
+      return registration.participantId !== participantId;
+    });
+
+    saveData();
+    renderAll();
+    showToast("Participante excluído.", "error");
+  });
+}
+
+
+/* ---------- 10. Inscrições e check-in ---------- */
+
+function renderRegistrations() {
+  const active = getActiveRegistrations();
+  const present = active.filter(function (registration) {
+    return registration.checkedIn;
+  }).length;
+
+  document.getElementById("regTotal").textContent = active.length;
+  document.getElementById("regPresent").textContent = present;
+  document.getElementById("regPending").textContent = active.length - present;
+
+  let rows = "";
+  db.registrations.forEach(function (registration) {
+    const isCancelled = registration.status === "Cancelada";
+    const checkin = registration.checkedIn
+      ? '<span class="status">Presente</span>'
+      : '<span class="status pending">Aguardando</span>';
+
+    let actions = "—";
+    if (!isCancelled) {
+      actions = registration.checkedIn
+        ? iconButton("btn-checkin", "Desfazer check-in", "bi-arrow-counterclockwise", registration.id)
+        : iconButton("btn-checkin", "Fazer check-in", "bi-check2-circle", registration.id);
+      actions += iconButton("btn-cancel-registration", "Cancelar inscrição", "bi-x-circle", registration.id, true);
+    }
+
+    rows +=
+      "<tr>" +
+        "<td>" + escapeHTML(getParticipantName(registration.participantId)) + "</td>" +
+        "<td>" + escapeHTML(getEventName(registration.eventId)) + "</td>" +
+        "<td>" + formatDate(registration.date) + "</td>" +
+        '<td><span class="status ' + getStatusClass(registration.status) + '">' + registration.status + "</span></td>" +
+        "<td>" + (isCancelled ? "—" : checkin) + "</td>" +
+        "<td>" + actions + "</td>" +
+      "</tr>";
+  });
+
+  if (rows === "") {
+    rows = '<tr><td colspan="6">Nenhuma inscrição cadastrada.</td></tr>';
+  }
+  document.getElementById("registrationsBody").innerHTML = rows;
+
+  connectButtons(".btn-checkin", toggleCheckin);
+  connectButtons(".btn-cancel-registration", cancelRegistration);
+}
+
+function openRegistrationForm() {
+  document.getElementById("registrationForm").reset();
+  fillSelect("registrationParticipant", db.participants, null, "Selecione o participante");
+  fillSelect("registrationEvent", db.events, null, "Selecione o evento");
+  openModal("modal-registration");
+}
+
+function createRegistration(participantId, eventId, status) {
+  db.registrations.push({
+    id: nextId(db.registrations),
+    participantId: participantId,
+    eventId: eventId,
+    date: addDays(0),
+    status: status,
+    checkedIn: false
+  });
+}
+
+function saveRegistration(submitEvent) {
+  submitEvent.preventDefault();
+
+  const participantId = Number(document.getElementById("registrationParticipant").value);
+  const eventId = Number(document.getElementById("registrationEvent").value);
+  const status = document.getElementById("registrationStatus").value;
+
+  // Não deixa inscrever a mesma pessoa duas vezes no mesmo evento
+  const duplicated = getActiveRegistrations().some(function (registration) {
+    return registration.participantId === participantId && registration.eventId === eventId;
+  });
+  if (duplicated) {
+    showToast("Este participante já está inscrito neste evento.", "error");
+    return;
+  }
+
+  if (isEventFull(eventId)) {
+    showToast("Este evento já atingiu a capacidade máxima.", "error");
+    return;
+  }
+
+  createRegistration(participantId, eventId, status);
+  saveData();
+  closeModal("modal-registration");
+  renderAll();
+  showToast("Inscrição realizada com sucesso.", "success");
+}
+
+function toggleCheckin(registrationId) {
+  const registration = findById(db.registrations, registrationId);
+  registration.checkedIn = !registration.checkedIn;
+
+  saveData();
+  renderAll();
+  showToast(registration.checkedIn ? "Check-in confirmado!" : "Check-in desfeito.", "success");
+}
+
+function cancelRegistration(registrationId) {
+  askConfirmation("Cancelar inscrição", "Cancelar esta inscrição? A vaga ficará livre.", "Cancelar inscrição", function () {
+    const registration = findById(db.registrations, registrationId);
+    registration.status = "Cancelada";
+    registration.checkedIn = false;
+
+    saveData();
+    renderAll();
+    showToast("Inscrição cancelada.", "error");
+  });
+}
+
+
+/* ---------- 11. Palestrantes ---------- */
+
+function renderSpeakers() {
+  const grid = document.getElementById("speakersGrid");
+
+  if (db.speakers.length === 0) {
+    grid.innerHTML = '<div class="panel"><p>Nenhum palestrante cadastrado.</p></div>';
+    return;
+  }
+
+  let cards = "";
+  db.speakers.forEach(function (speaker) {
+    cards +=
+      '<article class="speaker-card">' +
+        '<div class="speaker-avatar"><i class="bi bi-person"></i></div>' +
+        "<h3>" + escapeHTML(speaker.name) + "</h3>" +
+        "<p>" + escapeHTML(speaker.role) + "</p>" +
+        '<span class="soft-tag">' + escapeHTML(getEventName(speaker.eventId)) + "</span>" +
+        "<p>" + escapeHTML(speaker.bio) + "</p>" +
+        '<div class="card-actions">' +
+          iconButton("btn-speaker-edit", "Editar", "bi-pencil", speaker.id) +
+          iconButton("btn-speaker-delete", "Excluir", "bi-trash", speaker.id, true) +
+        "</div>" +
+      "</article>";
+  });
+  grid.innerHTML = cards;
+
+  connectButtons(".btn-speaker-edit", openSpeakerForm);
+  connectButtons(".btn-speaker-delete", deleteSpeaker);
+}
+
+function openSpeakerForm(speakerId) {
+  document.getElementById("speakerForm").reset();
+  editingSpeakerId = speakerId || null;
+
+  let selectedEvent = null;
+
+  if (editingSpeakerId) {
+    const speaker = findById(db.speakers, editingSpeakerId);
+    document.getElementById("speakerFormTitle").textContent = "Editar palestrante";
+    document.getElementById("speakerName").value = speaker.name;
+    document.getElementById("speakerRole").value = speaker.role;
+    document.getElementById("speakerBio").value = speaker.bio;
+    selectedEvent = speaker.eventId;
+  } else {
+    document.getElementById("speakerFormTitle").textContent = "Novo palestrante";
+  }
+
+  fillSelect("speakerEvent", db.events, selectedEvent, "Selecione o evento");
+  openModal("modal-speaker");
+}
+
+function saveSpeaker(submitEvent) {
+  submitEvent.preventDefault();
+
+  const speakerData = {
+    name: document.getElementById("speakerName").value.trim(),
+    role: document.getElementById("speakerRole").value.trim(),
+    bio: document.getElementById("speakerBio").value.trim(),
+    eventId: Number(document.getElementById("speakerEvent").value)
+  };
+
+  if (editingSpeakerId) {
+    Object.assign(findById(db.speakers, editingSpeakerId), speakerData);
+    showToast("Palestrante atualizado com sucesso.", "success");
+  } else {
+    speakerData.id = nextId(db.speakers);
+    db.speakers.push(speakerData);
+    showToast("Palestrante cadastrado com sucesso.", "success");
+  }
+
+  saveData();
+  closeModal("modal-speaker");
+  renderAll();
+}
+
+function deleteSpeaker(speakerId) {
+  askConfirmation("Excluir palestrante", "Excluir este palestrante?", "Excluir", function () {
+    db.speakers = db.speakers.filter(function (speaker) {
+      return speaker.id !== speakerId;
+    });
+
+    // As atividades dele continuam, mas ficam com palestrante "A definir"
+    db.sessions.forEach(function (session) {
+      if (session.speakerId === speakerId) session.speakerId = null;
+    });
+
+    saveData();
+    renderAll();
+    showToast("Palestrante excluído.", "error");
+  });
+}
+
+
+/* ---------- 12. Programação ---------- */
+
+function renderSchedule() {
+  const list = document.getElementById("scheduleList");
+
+  // Ordena por data e depois por horário
+  const sessions = db.sessions.slice().sort(function (a, b) {
+    return (a.date + a.time).localeCompare(b.date + b.time);
+  });
+
+  if (sessions.length === 0) {
+    list.innerHTML = "<p>Nenhuma atividade cadastrada.</p>";
+    return;
+  }
+
+  let html = "";
+  sessions.forEach(function (session) {
+    html +=
+      '<div class="schedule-item">' +
+        '<div class="schedule-time">' + escapeHTML(session.time) + "<p>" + formatDate(session.date) + "</p></div>" +
+        "<div><strong>" + escapeHTML(session.title) + "</strong>" +
+        "<p>" + escapeHTML(getEventName(session.eventId)) + " · " + escapeHTML(getSpeakerName(session.speakerId)) + " · " + escapeHTML(session.room || "Sala a definir") + "</p></div>" +
+        '<div class="schedule-actions">' +
+          iconButton("btn-session-edit", "Editar", "bi-pencil", session.id) +
+          iconButton("btn-session-delete", "Excluir", "bi-trash", session.id, true) +
+        "</div>" +
+      "</div>";
+  });
+  list.innerHTML = html;
+
+  connectButtons(".btn-session-edit", openSessionForm);
+  connectButtons(".btn-session-delete", deleteSession);
+}
+
+function openSessionForm(sessionId) {
+  document.getElementById("sessionForm").reset();
+  editingSessionId = sessionId || null;
+
+  let selectedEvent = null;
+  let selectedSpeaker = null;
+
+  if (editingSessionId) {
+    const session = findById(db.sessions, editingSessionId);
+    document.getElementById("sessionFormTitle").textContent = "Editar atividade";
+    document.getElementById("sessionTitle").value = session.title;
+    document.getElementById("sessionDate").value = session.date;
+    document.getElementById("sessionTime").value = session.time;
+    document.getElementById("sessionRoom").value = session.room;
+    selectedEvent = session.eventId;
+    selectedSpeaker = session.speakerId;
+  } else {
+    document.getElementById("sessionFormTitle").textContent = "Nova atividade";
+    document.getElementById("sessionDate").value = addDays(7);
+  }
+
+  fillSelect("sessionEvent", db.events, selectedEvent, "Selecione o evento");
+  fillSelect("sessionSpeaker", db.speakers, selectedSpeaker, "A definir");
+  openModal("modal-session");
+}
+
+function saveSession(submitEvent) {
+  submitEvent.preventDefault();
+
+  const speakerValue = document.getElementById("sessionSpeaker").value;
+
+  const sessionData = {
+    title: document.getElementById("sessionTitle").value.trim(),
+    date: document.getElementById("sessionDate").value,
+    time: document.getElementById("sessionTime").value,
+    room: document.getElementById("sessionRoom").value.trim(),
+    eventId: Number(document.getElementById("sessionEvent").value),
+    speakerId: speakerValue === "" ? null : Number(speakerValue)
+  };
+
+  if (editingSessionId) {
+    Object.assign(findById(db.sessions, editingSessionId), sessionData);
+    showToast("Atividade atualizada com sucesso.", "success");
+  } else {
+    sessionData.id = nextId(db.sessions);
+    db.sessions.push(sessionData);
+    showToast("Atividade cadastrada com sucesso.", "success");
+  }
+
+  saveData();
+  closeModal("modal-session");
+  renderAll();
+}
+
+function deleteSession(sessionId) {
+  askConfirmation("Excluir atividade", "Excluir esta atividade?", "Excluir", function () {
+    db.sessions = db.sessions.filter(function (session) {
+      return session.id !== sessionId;
+    });
+
+    saveData();
+    renderAll();
+    showToast("Atividade excluída.", "error");
+  });
+}
+
+
+/* ---------- 13. Relatórios ---------- */
+
+function renderReports() {
+  const active = getActiveRegistrations();
+
+  // Soma da capacidade de todos os eventos
+  let totalCapacity = 0;
+  db.events.forEach(function (event) {
+    totalCapacity += event.capacity;
+  });
+
+  const occupancy = totalCapacity > 0 ? Math.round((active.length / totalCapacity) * 100) : 0;
+  const checkins = active.filter(function (registration) {
+    return registration.checkedIn;
+  }).length;
+  const published = db.events.filter(function (event) {
+    return event.status === "Publicado";
+  }).length;
+
+  document.getElementById("occupancyRate").textContent = occupancy + "%";
+  document.getElementById("checkinCount").textContent = checkins;
+  document.getElementById("publishedCount").textContent = published;
+  document.getElementById("reportRevenue").textContent = formatMoney(calculateRevenue(active));
+
+  // Uma linha por evento
+  let rows = "";
+  db.events.forEach(function (event) {
+    const registered = countEventRegistrations(event.id);
+    const eventOccupancy = Math.round((registered / event.capacity) * 100);
+    rows +=
+      "<tr>" +
+        "<td><strong>" + escapeHTML(event.name) + "</strong></td>" +
+        "<td>" + event.capacity + "</td>" +
+        "<td>" + registered + "</td>" +
+        "<td>" + eventOccupancy + "%</td>" +
+        "<td>" + formatMoney(registered * event.price) + "</td>" +
+      "</tr>";
+  });
+
+  if (rows === "") {
+    rows = '<tr><td colspan="5">Nenhum evento cadastrado.</td></tr>';
+  }
+  document.getElementById("reportBody").innerHTML = rows;
+}
+
+
+/* ---------- 14. Configurações ---------- */
+
+// Salva a chave de uma API no localStorage
+function saveApiKey(inputId, storageKey, apiName) {
+  const input = document.getElementById(inputId);
+  const key = input.value.trim();
+
+  if (key === "") {
+    showToast("Cole a chave da " + apiName + " antes de salvar.", "error");
+    return;
+  }
+
+  localStorage.setItem(storageKey, key);
+  input.value = "";
+  input.placeholder = "Chave salva (cole outra para trocar)";
+  showToast("Chave da " + apiName + " salva neste navegador.", "success");
+}
+
+
+/* ---------- Redesenha todas as telas com os dados atuais ---------- */
+function renderAll() {
+  renderDashboard();
+  renderEvents();
+  renderParticipants();
+  renderRegistrations();
+  renderSpeakers();
+  renderSchedule();
+  renderReports();
+}
+
+
+/* ---------- 15. Início ---------- */
+
+function connectEvents() {
+  // Login, senha e logout
+  document.getElementById("loginForm").addEventListener("submit", handleLogin);
+  document.getElementById("togglePassword").addEventListener("click", togglePassword);
+  document.getElementById("logoutBtn").addEventListener("click", logout);
+
+  // Tema
+  document.getElementById("themeToggle").addEventListener("click", toggleTheme);
+  document.getElementById("settingsTheme").addEventListener("change", function (event) {
+    applyTheme(event.target.checked);
+  });
+
+  // Menu e cards do dashboard: cada elemento com data-page abre a tela correspondente
+  document.querySelectorAll("[data-page]").forEach(function (button) {
+    button.addEventListener("click", function (event) {
+      event.preventDefault(); // os cards são links (<a>): evita pular para o topo
+      showPage(button.dataset.page);
+    });
+  });
+  document.getElementById("mobileMenuBtn").addEventListener("click", toggleMobileMenu);
+
+  // Botões "Novo ..." (data-open diz qual formulário abrir)
+  const formOpeners = {
+    event: openEventForm,
+    participant: openParticipantForm,
+    registration: openRegistrationForm,
+    speaker: openSpeakerForm,
+    session: openSessionForm
+  };
+  document.querySelectorAll("[data-open]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      formOpeners[button.dataset.open]();
+    });
+  });
+
+  // Botões "Cancelar" e "X": o atributo data-close diz qual janela fechar
+  document.querySelectorAll("[data-close]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      closeModal(button.dataset.close);
+    });
+  });
+
+  // Envio dos formulários
+  document.getElementById("eventForm").addEventListener("submit", saveEvent);
+  document.getElementById("participantForm").addEventListener("submit", saveParticipant);
+  document.getElementById("registrationForm").addEventListener("submit", saveRegistration);
+  document.getElementById("speakerForm").addEventListener("submit", saveSpeaker);
+  document.getElementById("sessionForm").addEventListener("submit", saveSession);
+
+  // Botão "Excluir" da janela de confirmação
+  document.getElementById("confirmBtn").addEventListener("click", runConfirmedAction);
+
+  // Eventos: filtro, CEP e clima
+  document.getElementById("eventStatusFilter").addEventListener("change", renderEvents);
+  document.getElementById("eventCep").addEventListener("change", handleCepChange);
+  document.getElementById("weatherBtn").addEventListener("click", handleWeatherLookup);
+
+  // Configurações: chaves das APIs
+  document.getElementById("saveNinjasKey").addEventListener("click", function () {
+    saveApiKey("ninjasKey", "eventhub_ninjas_key", "API Ninjas");
+  });
+  document.getElementById("saveWeatherKey").addEventListener("click", function () {
+    saveApiKey("weatherKey", "eventhub_weather_key", "OpenWeatherMap");
+  });
+}
+
+function start() {
+  connectEvents();
+
+  // Data de hoje no cabeçalho
+  document.getElementById("todayLabel").textContent = new Date().toLocaleDateString("pt-BR", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+
+  // Aplica o tema salvo (RF02)
+  applyTheme(localStorage.getItem("eventhub_theme") === "dark");
+
+  // Mostra que as chaves já foram salvas
+  if (localStorage.getItem("eventhub_ninjas_key")) {
+    document.getElementById("ninjasKey").placeholder = "Chave salva (cole outra para trocar)";
+  }
+  if (localStorage.getItem("eventhub_weather_key")) {
+    document.getElementById("weatherKey").placeholder = "Chave salva (cole outra para trocar)";
+  }
+
+  // Se já estava logado, vai direto para o sistema
+  if (localStorage.getItem("eventhub_logged") === "true") {
+    showApp();
+  }
+}
+
+start();

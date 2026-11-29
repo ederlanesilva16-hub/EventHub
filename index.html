@@ -127,26 +127,30 @@
           </div>
 
           <div class="stats-grid">
-            <article class="stat-card">
+            <!-- Card clicável: atalho para a tela de eventos -->
+            <a class="stat-card stat-link" href="#" data-page="events">
               <div class="stat-top"><span>Eventos cadastrados</span><span class="stat-icon"><i class="bi bi-calendar-event"></i></span></div>
               <strong id="statEvents">0</strong>
-              <small>Seus eventos na plataforma</small>
-            </article>
-            <article class="stat-card">
+              <small class="stat-link-text">Ver eventos <i class="bi bi-arrow-right"></i></small>
+            </a>
+            <!-- Card clicável: atalho para a tela de participantes -->
+            <a class="stat-card stat-link" href="#" data-page="participants">
               <div class="stat-top"><span>Participantes</span><span class="stat-icon"><i class="bi bi-people"></i></span></div>
               <strong id="statParticipants">0</strong>
-              <small>Pessoas cadastradas</small>
-            </article>
-            <article class="stat-card">
+              <small class="stat-link-text">Ver participantes <i class="bi bi-arrow-right"></i></small>
+            </a>
+            <!-- Card clicável: atalho para a tela de inscrições -->
+            <a class="stat-card stat-link" href="#" data-page="registrations">
               <div class="stat-top"><span>Inscrições ativas</span><span class="stat-icon"><i class="bi bi-ticket-perforated"></i></span></div>
               <strong id="statRegistrations">0</strong>
-              <small>Confirmadas e pendentes</small>
-            </article>
-            <article class="stat-card">
+              <small class="stat-link-text">Ver inscrições <i class="bi bi-arrow-right"></i></small>
+            </a>
+            <!-- Card clicável: atalho para a tela de relatórios -->
+            <a class="stat-card stat-link" href="#" data-page="reports">
               <div class="stat-top"><span>Arrecadação prevista</span><span class="stat-icon"><i class="bi bi-currency-dollar"></i></span></div>
               <strong id="statRevenue">R$ 0,00</strong>
-              <small>Com base nas inscrições</small>
-            </article>
+              <small class="stat-link-text">Ver relatórios <i class="bi bi-arrow-right"></i></small>
+            </a>
           </div>
 
           <div class="dashboard-grid">
@@ -601,6 +605,19 @@
         <button class="btn btn-primary" type="submit">Salvar atividade</button>
       </div>
     </form>
+  </div>
+
+  <!-- Confirmação de exclusão (substitui o confirm() do navegador) -->
+  <div id="modal-confirm" class="modal-backdrop hidden">
+    <div class="modal modal-small" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <div class="confirm-icon"><i class="bi bi-exclamation-triangle"></i></div>
+      <h2 id="confirmTitle">Confirmar exclusão</h2>
+      <p id="confirmMessage">Tem certeza?</p>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" data-close="modal-confirm">Cancelar</button>
+        <button id="confirmBtn" class="btn btn-danger" type="button">Excluir</button>
+      </div>
+    </div>
   </div>
 
   <!-- Área onde aparecem as mensagens de sucesso e erro (RF14) -->
