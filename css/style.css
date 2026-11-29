@@ -19,6 +19,7 @@
   --primary-dark: #5200a3;   /* roxo do hover */
   --primary-soft: #f1e6ff;   /* fundo roxo bem claro */
   --on-primary: #ffffff;     /* texto sobre o roxo */
+  --paging-hover: #6700cc;   /* fundo da paginação ao passar o mouse */
 
   --bg: #f5f6fa;
   --surface: #ffffff;
@@ -33,6 +34,8 @@
   --orange-soft: #fff2e0;
   --red: #c4314b;
   --red-soft: #ffedf0;
+  --blue: #1d5fd1;
+  --blue-soft: #e6efff;
 
   --radius: 12px;
   --radius-small: 8px;
@@ -170,6 +173,11 @@ textarea:focus-visible {
 .btn-full {
   width: 100%;
   margin-top: 16px;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .text-btn {
@@ -330,11 +338,6 @@ textarea:focus-visible {
   transform: translateY(-3px);
 }
 
-.stat-card .stat-link-text {
-  color: var(--primary);
-  font-weight: 700;
-}
-
 .stat-icon {
   display: grid;
   place-items: center;
@@ -370,6 +373,19 @@ textarea:focus-visible {
 .status.cancelled {
   background: var(--red-soft);
   color: var(--red);
+}
+
+.status.waitlist {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+/* Observação pequena embaixo do status (posição na fila, reativação...) */
+.status-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .soft-tag {
@@ -544,6 +560,7 @@ textarea:focus-visible {
   display: grid;
   place-items: center;
   padding: 32px 20px;
+  overflow-y: auto; /* o cadastro é mais longo: o painel rola */
 }
 
 .login-form {
@@ -595,6 +612,149 @@ textarea:focus-visible {
   background: none;
   color: var(--muted);
   font-size: 17px;
+}
+
+/* Campos simples das telas de acesso (cadastro e interesse) */
+.auth-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+}
+
+textarea.auth-input {
+  height: 80px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+/* Campo com erro: contorno vermelho + mensagem embaixo */
+.input-icon.invalid,
+.auth-input.invalid,
+.field input.invalid {
+  border-color: var(--red);
+}
+
+.field-error {
+  display: block;
+  margin-top: 6px;
+  color: var(--red);
+  font-size: 12px;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.login-form .field-help {
+  display: block;
+  margin-top: 6px;
+}
+
+/* Botão com aparência de link (Esqueceu a senha, Criar conta...) */
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.login-links {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.back-link {
+  display: flex; /* ocupa a linha toda, separado do texto de baixo */
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 28px;
+}
+
+.auth-switch {
+  margin-top: 16px;
+  text-align: center;
+}
+
+/* Caixa de mensagem dentro do formulário */
+.form-message {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-small);
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 13px;
+}
+
+.form-message.success {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+/* Pergunta "Sua empresa já é cliente?" com opções em cartões */
+.choice-group {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 4px;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group legend {
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.login-form .choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+/* Destaca o cartão da opção marcada */
+.login-form .choice:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.choice input {
+  margin-top: 3px;
+  accent-color: var(--primary);
+}
+
+.choice strong,
+.choice small {
+  display: block;
+}
+
+.choice small {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.success-icon {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.leads-panel {
+  margin-top: 18px;
 }
 
 .demo-hint {
@@ -664,7 +824,12 @@ textarea:focus-visible {
   transition: background 0.2s, color 0.2s;
 }
 
-.nav-link:hover,
+/* Hover mais discreto que o item ativo, para não confundir */
+.nav-link:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
 .nav-link.active {
   background: var(--primary-soft);
   color: var(--primary);
@@ -1078,6 +1243,7 @@ textarea:focus-visible {
 
 /* Mensagens de sucesso e erro (toasts) */
 .toast-area {
+  pointer-events: none; /* as mensagens não bloqueiam cliques nos botões embaixo delas */
   position: fixed;
   right: 16px;
   bottom: 16px;
@@ -1101,6 +1267,10 @@ textarea:focus-visible {
 
 .toast.error {
   border-left-color: var(--red);
+}
+
+.toast.warning {
+  border-left-color: var(--orange);
 }
 
 @keyframes fadeIn {
@@ -1142,25 +1312,47 @@ div.dt-container .dt-info {
   color: var(--muted);
 }
 
-/* Os botões da paginação herdam ("inherit") a cor daqui */
+/* ----- Paginação -----
+   O DataTables força a cor do texto dos botões com !important,
+   então mudamos só o fundo e a borda. O texto "herda" (inherit)
+   a cor que definimos aqui no .dt-paging. */
 div.dt-container .dt-paging {
   color: var(--text);
 }
 
 div.dt-container .dt-paging .dt-paging-button {
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  margin-left: 4px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.2s, border-color 0.2s;
 }
 
+/* Página atual: fundo roxo claro com borda roxa.
+   A segunda linha repete o seletor com html.dark porque o DataTables
+   tem uma regra própria (mais forte) para o modo escuro. */
 div.dt-container .dt-paging .dt-paging-button.current,
-div.dt-container .dt-paging .dt-paging-button.current:hover {
+div.dt-container .dt-paging .dt-paging-button.current:hover,
+html.dark div.dt-container .dt-paging .dt-paging-button.current,
+html.dark div.dt-container .dt-paging .dt-paging-button.current:hover {
   border-color: var(--primary);
   background: var(--primary-soft);
 }
 
-/* No hover a biblioteca deixa o texto branco, então o fundo precisa ser escuro */
-div.dt-container .dt-paging .dt-paging-button:hover {
-  border-color: var(--primary-dark);
-  background: var(--primary-dark);
+/* Passar o mouse: a biblioteca deixa o texto branco,
+   então usamos um roxo escuro de fundo nos dois temas */
+div.dt-container .dt-paging .dt-paging-button:hover,
+html.dark div.dt-container .dt-paging .dt-paging-button:hover {
+  border-color: var(--paging-hover);
+  background: var(--paging-hover);
 }
 
 table.dataTable > tbody > tr {
@@ -1187,6 +1379,7 @@ html.dark {
   --primary-dark: #8b6cf0;
   --primary-soft: #2e2550;
   --on-primary: #1a1033;
+  --paging-hover: #5b3fc4;
 
   --bg: #151622;
   --surface: #1e2030;
@@ -1201,6 +1394,8 @@ html.dark {
   --orange-soft: #3d2e18;
   --red: #ff8095;
   --red-soft: #45202a;
+  --blue: #8ab4ff;
+  --blue-soft: #1c2a45;
 
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
 }
@@ -1218,6 +1413,7 @@ html.dark .switch-slider {
 @media (min-width: 761px) {
   .login-screen {
     grid-template-columns: 1fr 1fr;
+    height: 100vh; /* a tela não cresce; o painel do formulário rola */
   }
 
   .login-art {
@@ -1301,9 +1497,6 @@ html.dark .switch-slider {
     grid-template-columns: repeat(4, 1fr);
   }
 
-  .stats-grid-3 {
-    grid-template-columns: repeat(3, 1fr);
-  }
 
   .dashboard-grid {
     grid-template-columns: 1.3fr 1fr;

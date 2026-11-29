@@ -35,7 +35,10 @@
     </div>
 
     <div class="login-panel">
-      <form id="loginForm" class="login-form">
+
+      <!-- ===== Formulário 1: Entrar ===== -->
+      <!-- novalidate: as validações são feitas no JavaScript, com mensagens embaixo de cada campo -->
+      <form id="loginForm" class="login-form" novalidate>
         <div class="brand login-brand">
           <span class="brand-mark"><i class="bi bi-calendar-event"></i></span>
           <span>Event<span>Hub</span></span>
@@ -47,22 +50,156 @@
         <label for="loginEmail">E-mail</label>
         <div class="input-icon">
           <i class="bi bi-envelope"></i>
-          <input id="loginEmail" type="email" placeholder="seu@email.com" autocomplete="username" required>
+          <input id="loginEmail" type="email" placeholder="seu@email.com" autocomplete="username">
         </div>
+        <small id="loginEmailError" class="field-error"></small>
 
         <label for="loginPassword">Senha</label>
         <div class="input-icon">
           <i class="bi bi-lock"></i>
-          <input id="loginPassword" type="password" placeholder="Sua senha" autocomplete="current-password" required>
+          <input id="loginPassword" type="password" placeholder="Sua senha" autocomplete="current-password">
           <!-- Botão que alterna entre mostrar e ocultar a senha (RF01) -->
           <button id="togglePassword" class="toggle-password" type="button" aria-label="Mostrar senha">
             <i class="bi bi-eye"></i>
           </button>
         </div>
+        <small id="loginPasswordError" class="field-error"></small>
 
-        <button class="btn btn-primary btn-full" type="submit">Entrar <i class="bi bi-arrow-right"></i></button>
+        <div class="login-links">
+          <button class="link-btn" type="button" data-auth="forgot">Esqueceu sua senha?</button>
+        </div>
+
+        <!-- Mensagem geral (senha errada, conta bloqueada...) -->
+        <p id="loginMessage" class="form-message hidden" role="alert"></p>
+
+        <button id="loginSubmit" class="btn btn-primary btn-full" type="submit">Entrar <i class="bi bi-arrow-right"></i></button>
+        <p class="auth-switch">Ainda não tem acesso? <button class="link-btn" type="button" data-auth="signup">Criar conta</button></p>
         <p class="demo-hint"><i class="bi bi-info-circle"></i> Demonstração: admin@eventhub.com / 123456</p>
       </form>
+
+      <!-- ===== Formulário 2: Esqueci minha senha ===== -->
+      <form id="forgotForm" class="login-form hidden" novalidate>
+        <button class="link-btn back-link" type="button" data-auth="login"><i class="bi bi-arrow-left"></i> Voltar para o login</button>
+        <span class="eyebrow">RECUPERAR ACESSO</span>
+        <h2>Esqueceu sua senha?</h2>
+        <p>Informe o e-mail da sua conta para criar uma nova senha.</p>
+
+        <!-- Passo 1: informar o e-mail -->
+        <div id="forgotStep1">
+          <label for="forgotEmail">E-mail</label>
+          <div class="input-icon">
+            <i class="bi bi-envelope"></i>
+            <input id="forgotEmail" type="email" placeholder="seu@email.com">
+          </div>
+          <small id="forgotEmailError" class="field-error"></small>
+          <button class="btn btn-primary btn-full" type="submit">Enviar link de recuperação</button>
+        </div>
+
+        <!-- Passo 2: simula o link recebido por e-mail e define a nova senha -->
+        <div id="forgotStep2" class="hidden">
+          <p class="form-message success">Se este e-mail estiver cadastrado, enviamos um link para criar uma nova senha.</p>
+          <p class="note">Como este é um protótipo sem servidor, o "e-mail" é simulado abaixo.</p>
+
+          <label for="resetPassword">Nova senha</label>
+          <div class="input-icon">
+            <i class="bi bi-lock"></i>
+            <input id="resetPassword" type="password" placeholder="Mínimo de 6 caracteres">
+          </div>
+          <small id="resetPasswordError" class="field-error"></small>
+
+          <label for="resetConfirm">Confirme a nova senha</label>
+          <div class="input-icon">
+            <i class="bi bi-lock"></i>
+            <input id="resetConfirm" type="password" placeholder="Repita a nova senha">
+          </div>
+          <small id="resetConfirmError" class="field-error"></small>
+
+          <button class="btn btn-primary btn-full" type="submit">Salvar nova senha</button>
+        </div>
+      </form>
+
+      <!-- ===== Formulário 3: Criar conta (cliente) ou demonstrar interesse ===== -->
+      <form id="signupForm" class="login-form hidden" novalidate>
+        <button class="link-btn back-link" type="button" data-auth="login"><i class="bi bi-arrow-left"></i> Voltar para o login</button>
+        <span class="eyebrow">NOVO POR AQUI?</span>
+        <h2>Criar acesso</h2>
+        <p>Conte para nós como você chegou ao EventHub.</p>
+
+        <!-- Pergunta que define qual formulário aparece -->
+        <fieldset class="choice-group">
+          <legend>Sua empresa já é cliente do EventHub?</legend>
+          <label class="choice">
+            <input type="radio" name="customerType" value="client" checked>
+            <span><strong>Sim, minha empresa é cliente</strong><small>Tenho o código da empresa</small></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="customerType" value="lead">
+            <span><strong>Não, quero conhecer</strong><small>Falar com a equipe comercial</small></span>
+          </label>
+        </fieldset>
+
+        <!-- Campos para quem já é cliente -->
+        <div id="clientFields">
+          <label for="signupName">Nome completo</label>
+          <input id="signupName" class="auth-input" type="text" autocomplete="name">
+          <small id="signupNameError" class="field-error"></small>
+
+          <label for="signupEmail">E-mail corporativo</label>
+          <input id="signupEmail" class="auth-input" type="email" autocomplete="email">
+          <small id="signupEmailError" class="field-error"></small>
+
+          <label for="companyCode">Código da empresa</label>
+          <input id="companyCode" class="auth-input" type="text" placeholder="Ex.: EMP-001">
+          <small id="companyCodeError" class="field-error"></small>
+          <small class="field-help">Peça o código ao responsável da sua empresa. Para testar: EMP-001, EMP-002 ou EMP-003.</small>
+
+          <label for="signupPassword">Senha</label>
+          <input id="signupPassword" class="auth-input" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="new-password">
+          <small id="signupPasswordError" class="field-error"></small>
+
+          <label for="signupConfirm">Confirme a senha</label>
+          <input id="signupConfirm" class="auth-input" type="password" autocomplete="new-password">
+          <small id="signupConfirmError" class="field-error"></small>
+        </div>
+
+        <!-- Campos para quem tem interesse em contratar -->
+        <div id="leadFields" class="hidden">
+          <label for="leadName">Nome completo</label>
+          <input id="leadName" class="auth-input" type="text" autocomplete="name">
+          <small id="leadNameError" class="field-error"></small>
+
+          <label for="leadEmail">E-mail</label>
+          <input id="leadEmail" class="auth-input" type="email" autocomplete="email">
+          <small id="leadEmailError" class="field-error"></small>
+
+          <label for="leadCompany">Empresa ou instituição</label>
+          <input id="leadCompany" class="auth-input" type="text" autocomplete="organization">
+          <small id="leadCompanyError" class="field-error"></small>
+
+          <label for="leadPhone">Telefone (opcional)</label>
+          <input id="leadPhone" class="auth-input" type="tel" placeholder="(47) 99999-9999">
+
+          <label for="leadEvents">Quantos eventos vocês organizam por ano?</label>
+          <select id="leadEvents" class="auth-input">
+            <option>Até 5</option>
+            <option>De 6 a 20</option>
+            <option>Mais de 20</option>
+          </select>
+
+          <label for="leadMessage">Mensagem (opcional)</label>
+          <textarea id="leadMessage" class="auth-input" placeholder="Conte o que vocês precisam"></textarea>
+        </div>
+
+        <button id="signupSubmit" class="btn btn-primary btn-full" type="submit">Criar conta</button>
+      </form>
+
+      <!-- Mensagem final para quem demonstrou interesse -->
+      <div id="leadSuccess" class="login-form hidden">
+        <div class="confirm-icon success-icon"><i class="bi bi-check2"></i></div>
+        <h2>Obrigado pelo interesse!</h2>
+        <p>Nossa equipe comercial vai entrar em contato em até 2 dias úteis para apresentar o EventHub.</p>
+        <button class="btn btn-primary btn-full" type="button" data-auth="login">Voltar para o login</button>
+      </div>
     </div>
   </section>
 
@@ -90,10 +227,10 @@
       <div class="sidebar-bottom">
         <button class="nav-link" type="button" data-page="settings"><i class="bi bi-gear"></i> Configurações</button>
         <div class="sidebar-user">
-          <div class="avatar">AD</div>
+          <div id="sidebarAvatar" class="avatar">AD</div>
           <div>
-            <strong>Administrador</strong>
-            <small>admin@eventhub.com</small>
+            <strong id="sidebarUserName">Administrador</strong>
+            <small id="sidebarUserEmail">admin@eventhub.com</small>
           </div>
           <button id="logoutBtn" class="logout-btn" type="button" aria-label="Sair do sistema"><i class="bi bi-box-arrow-right"></i></button>
         </div>
@@ -109,7 +246,7 @@
           <span id="todayLabel" class="today-label"></span>
           <!-- Botão do Dark Mode (RF02) -->
           <button id="themeToggle" class="icon-btn" type="button" aria-label="Alternar tema claro/escuro"><i class="bi bi-moon-stars"></i></button>
-          <div class="avatar">AD</div>
+          <div id="topbarAvatar" class="avatar">AD</div>
         </div>
       </header>
 
@@ -236,10 +373,11 @@
             </div>
             <button class="btn btn-primary" type="button" data-open="registration"><i class="bi bi-plus-lg"></i> Nova inscrição</button>
           </div>
-          <div class="stats-grid stats-grid-3">
-            <article class="stat-card"><span>Inscrições ativas</span><strong id="regTotal">0</strong></article>
-            <article class="stat-card"><span>Presentes (check-in)</span><strong id="regPresent">0</strong></article>
-            <article class="stat-card"><span>Aguardando check-in</span><strong id="regPending">0</strong></article>
+          <div class="stats-grid">
+            <article class="stat-card"><span>Inscrições ativas</span><strong id="regTotal">0</strong><small>Confirmadas e pendentes</small></article>
+            <article class="stat-card"><span>Presentes (check-in)</span><strong id="regPresent">0</strong><small>Já chegaram ao evento</small></article>
+            <article class="stat-card"><span>Aguardando check-in</span><strong id="regPending">0</strong><small>Confirmadas que ainda não chegaram</small></article>
+            <article class="stat-card"><span>Lista de espera</span><strong id="regWaitlist">0</strong><small>Aguardando uma vaga</small></article>
           </div>
           <div class="panel">
             <div class="table-wrap">
@@ -361,6 +499,21 @@
             </article>
           </div>
           <p class="note">As chaves ficam salvas só neste navegador (localStorage), pois o projeto é um protótipo sem servidor.</p>
+
+          <!-- Pessoas que pediram para conhecer o EventHub na tela de login -->
+          <div class="panel leads-panel">
+            <div class="panel-heading">
+              <div><h3>Interessados no EventHub</h3><p>Pedidos de contato feitos pela tela "Criar acesso".</p></div>
+            </div>
+            <div class="table-wrap">
+              <table class="simple-table">
+                <thead>
+                  <tr><th>Data</th><th>Nome</th><th>Empresa</th><th>E-mail</th><th>Telefone</th><th>Eventos por ano</th></tr>
+                </thead>
+                <tbody id="leadsBody"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -522,6 +675,7 @@
             <option>Confirmada</option>
             <option>Pendente</option>
           </select>
+          <small class="field-help">Se o evento estiver lotado, a inscrição vai automaticamente para a lista de espera.</small>
         </div>
       </div>
       <div class="modal-actions">

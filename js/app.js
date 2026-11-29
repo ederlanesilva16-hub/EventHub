@@ -38,10 +38,10 @@ function createSampleData() {
       { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", capacity: 60, price: 0, status: "Finalizado", description: "Workshop para novos empreendedores.", weather: null }
     ],
     participants: [
-      { id: 1, name: "Mariana Costa", cpf: "111.222.333-44", email: "mariana@email.com", phone: "(47) 99911-2233", eventId: 1 },
-      { id: 2, name: "Lucas Martins", cpf: "222.333.444-55", email: "lucas@email.com", phone: "(47) 98822-3344", eventId: 1 },
-      { id: 3, name: "Ana Oliveira", cpf: "333.444.555-66", email: "ana@email.com", phone: "(48) 97733-4455", eventId: 2 },
-      { id: 4, name: "Pedro Souza", cpf: "444.555.666-77", email: "pedro@email.com", phone: "(47) 96644-5566", eventId: 3 }
+      { id: 1, name: "Mariana Costa", cpf: "111.222.333-44", email: "mariana@email.com", phone: "(47) 99911-2233" },
+      { id: 2, name: "Lucas Martins", cpf: "222.333.444-55", email: "lucas@email.com", phone: "(47) 98822-3344" },
+      { id: 3, name: "Ana Oliveira", cpf: "333.444.555-66", email: "ana@email.com", phone: "(48) 97733-4455" },
+      { id: 4, name: "Pedro Souza", cpf: "444.555.666-77", email: "pedro@email.com", phone: "(47) 96644-5566" }
     ],
     registrations: [
       { id: 1, participantId: 1, eventId: 1, date: addDays(-2), status: "Confirmada", checkedIn: false },
@@ -105,7 +105,12 @@ const TABLE_LANGUAGE = {
   infoFiltered: "(filtrado de _MAX_)",
   zeroRecords: "Nada encontrado",
   emptyTable: "Nenhum registro cadastrado",
-  paginate: { first: "Primeira", last: "Última", next: "Próxima", previous: "Anterior" }
+  // Setas no lugar das palavras (« ‹ › »), deixando a paginação mais limpa
+  paginate: { first: "«", last: "»", next: "›", previous: "‹" },
+  // Nomes lidos por leitores de tela para cada seta
+  aria: {
+    paginate: { first: "Primeira página", last: "Última página", next: "Próxima página", previous: "Página anterior" }
+  }
 };
 
 
@@ -177,10 +182,27 @@ function getSpeakerName(speakerId) {
   return speaker ? speaker.name : "A definir";
 }
 
-// Inscrições que não foram canceladas
+// Inscrições que ocupam vaga: confirmadas e pendentes.
+// (Lista de espera e canceladas NÃO ocupam vaga.)
 function getActiveRegistrations() {
   return db.registrations.filter(function (registration) {
-    return registration.status !== "Cancelada";
+    return registration.status === "Confirmada" || registration.status === "Pendente";
+  });
+}
+
+// Lista de espera de um evento, na ordem de chegada (menor id primeiro)
+function getWaitlist(eventId) {
+  return db.registrations.filter(function (registration) {
+    return registration.eventId === eventId && registration.status === "Lista de espera";
+  });
+}
+
+// Inscrição da pessoa no evento que NÃO está cancelada (ou undefined se não houver)
+function findOpenRegistration(participantId, eventId) {
+  return db.registrations.find(function (registration) {
+    return registration.participantId === participantId &&
+      registration.eventId === eventId &&
+      registration.status !== "Cancelada";
   });
 }
 
@@ -188,6 +210,13 @@ function getActiveRegistrations() {
 function countEventRegistrations(eventId) {
   return getActiveRegistrations().filter(function (registration) {
     return registration.eventId === eventId;
+  }).length;
+}
+
+// Em quantos eventos um participante tem inscrição ativa
+function countParticipantRegistrations(participantId) {
+  return getActiveRegistrations().filter(function (registration) {
+    return registration.participantId === participantId;
   }).length;
 }
 
@@ -202,16 +231,17 @@ function getStatusClass(status) {
   if (status === "Pendente" || status === "Rascunho") return "pending";
   if (status === "Finalizado") return "finished";
   if (status === "Cancelada") return "cancelled";
+  if (status === "Lista de espera") return "waitlist";
   return "";
 }
 
 // Mostra uma mensagem no canto da tela por 3 segundos (RF14).
-// type = "success" (verde) ou "error" (vermelho)
+// type = "success" (verde), "warning" (laranja) ou "error" (vermelho)
 function showToast(message, type) {
   const toast = document.createElement("div");
   toast.className = "toast";
-  if (type === "error") {
-    toast.classList.add("error");
+  if (type === "error" || type === "warning") {
+    toast.classList.add(type);
   }
   toast.textContent = message;
 
@@ -236,22 +266,163 @@ function fillSelect(selectId, list, selectedId, emptyText) {
 }
 
 
-/* ---------- 3. Login e logout ---------- */
+/* ---------- 3. Acesso: login, recuperação de senha e cadastro ----------
+   Atenção: como o projeto não tem servidor, usuários e senhas ficam no
+   localStorage. Num sistema real isso ficaria no backend, com a senha
+   criptografada. Aqui o objetivo é simular o fluxo da interface. */
 
+// Empresas-clientes (cada uma tem um código que libera o cadastro)
+const CLIENT_COMPANIES = [
+  { code: "EMP-001", name: "Tech Solutions Ltda" },
+  { code: "EMP-002", name: "Escola Futuro" },
+  { code: "EMP-003", name: "Eventos Sul" }
+];
+
+const MAX_LOGIN_ATTEMPTS = 3;   // tentativas antes de bloquear
+const LOCK_SECONDS = 30;        // tempo de bloqueio
+let loginAttempts = 0;
+let lockTimer = null;
+
+// Lista de usuários salva no navegador. Na primeira vez, só o administrador.
+function loadUsers() {
+  const saved = localStorage.getItem("eventhub_users");
+  if (saved) return JSON.parse(saved);
+  return [{ name: "Administrador", email: DEMO_EMAIL, password: DEMO_PASSWORD, company: "EventHub" }];
+}
+
+function saveUsers(users) {
+  localStorage.setItem("eventhub_users", JSON.stringify(users));
+}
+
+function findUser(email) {
+  return loadUsers().find(function (user) {
+    return user.email === email;
+  });
+}
+
+// Validação simples de e-mail: tem "@", algo antes e um "." depois
+function isValidEmail(email) {
+  const parts = email.split("@");
+  if (parts.length !== 2 || parts[0] === "") return false;
+  const domain = parts[1];
+  return domain.includes(".") && !domain.startsWith(".") && !domain.endsWith(".");
+}
+
+// Mostra (ou apaga, se message for "") o erro embaixo de um campo
+function setFieldError(fieldId, message) {
+  document.getElementById(fieldId + "Error").textContent = message;
+  const input = document.getElementById(fieldId);
+  // No login o input fica dentro de uma caixa com ícone (.input-icon):
+  // nesse caso o contorno vermelho vai na caixa; senão, no próprio input
+  const parent = input.parentElement;
+  const box = parent.classList.contains("input-icon") ? parent : input;
+  box.classList.toggle("invalid", message !== "");
+}
+
+// Apaga todos os erros de um formulário
+function clearErrors(formId) {
+  document.querySelectorAll("#" + formId + " .field-error").forEach(function (error) {
+    error.textContent = "";
+  });
+  document.querySelectorAll("#" + formId + " .invalid").forEach(function (field) {
+    field.classList.remove("invalid");
+  });
+}
+
+// Troca a tela de acesso: "login", "forgot", "signup" ou "leadSuccess"
+function showAuthView(view) {
+  const forms = { login: "loginForm", forgot: "forgotForm", signup: "signupForm", leadSuccess: "leadSuccess" };
+  Object.keys(forms).forEach(function (name) {
+    document.getElementById(forms[name]).classList.toggle("hidden", name !== view);
+  });
+
+  // Sempre que abre "Esqueci a senha", começa no passo 1
+  if (view === "forgot") {
+    document.getElementById("forgotForm").reset();
+    clearErrors("forgotForm");
+    document.getElementById("forgotStep1").classList.remove("hidden");
+    document.getElementById("forgotStep2").classList.add("hidden");
+  }
+}
+
+// ----- Login -----
 function handleLogin(event) {
   event.preventDefault(); // não deixa o formulário recarregar a página
+  clearErrors("loginForm");
+  hideLoginMessage();
 
   const email = document.getElementById("loginEmail").value.trim().toLowerCase();
   const password = document.getElementById("loginPassword").value;
 
-  if (email !== DEMO_EMAIL || password !== DEMO_PASSWORD) {
-    showToast("E-mail ou senha incorretos.", "error");
+  // Validações dos campos
+  let valid = true;
+  if (email === "") {
+    setFieldError("loginEmail", "Informe seu e-mail.");
+    valid = false;
+  } else if (!isValidEmail(email)) {
+    setFieldError("loginEmail", "Digite um e-mail válido, como nome@empresa.com.");
+    valid = false;
+  }
+  if (password === "") {
+    setFieldError("loginPassword", "Informe sua senha.");
+    valid = false;
+  } else if (password.length < 6) {
+    setFieldError("loginPassword", "A senha tem pelo menos 6 caracteres.");
+    valid = false;
+  }
+  if (!valid) return;
+
+  // Confere e-mail e senha.
+  // A mensagem é a mesma para e-mail errado e senha errada: assim ninguém
+  // descobre quais e-mails estão cadastrados (boa prática de segurança).
+  const user = findUser(email);
+  if (!user || user.password !== password) {
+    loginAttempts++;
+    const remaining = MAX_LOGIN_ATTEMPTS - loginAttempts;
+
+    if (remaining <= 0) {
+      lockLogin();
+    } else {
+      showLoginMessage("E-mail ou senha incorretos. Tentativas restantes: " + remaining + ".");
+    }
     return;
   }
 
-  localStorage.setItem("eventhub_logged", "true");
+  // Deu certo
+  loginAttempts = 0;
+  localStorage.setItem("eventhub_logged", user.email);
   showApp();
-  showToast("Bem-vindo(a) ao EventHub!", "success");
+  showToast("Bem-vindo(a), " + user.name.split(" ")[0] + "!", "success");
+}
+
+// Depois de 3 erros, bloqueia o botão por 30 segundos com contagem regressiva
+function lockLogin() {
+  const button = document.getElementById("loginSubmit");
+  let seconds = LOCK_SECONDS;
+  button.disabled = true;
+  showLoginMessage("Muitas tentativas. Tente de novo em " + seconds + "s ou use \"Esqueceu sua senha?\".");
+
+  lockTimer = setInterval(function () {
+    seconds--;
+    if (seconds > 0) {
+      showLoginMessage("Muitas tentativas. Tente de novo em " + seconds + "s ou use \"Esqueceu sua senha?\".");
+    } else {
+      clearInterval(lockTimer);
+      loginAttempts = 0;
+      button.disabled = false;
+      hideLoginMessage();
+    }
+  }, 1000); // roda a cada 1 segundo
+}
+
+function showLoginMessage(text) {
+  const message = document.getElementById("loginMessage");
+  message.textContent = text;
+  message.classList.remove("hidden");
+}
+
+function hideLoginMessage() {
+  document.getElementById("loginMessage").classList.add("hidden");
 }
 
 // Mostra ou oculta a senha trocando o type do input (RF01)
@@ -270,18 +441,206 @@ function togglePassword() {
   }
 }
 
+// ----- Esqueci minha senha (2 passos) -----
+let recoveryEmail = "";
+
+function handleForgot(event) {
+  event.preventDefault();
+  clearErrors("forgotForm");
+
+  const stepOneVisible = !document.getElementById("forgotStep1").classList.contains("hidden");
+
+  if (stepOneVisible) {
+    // Passo 1: valida o e-mail e "envia" o link
+    const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+    if (!isValidEmail(email)) {
+      setFieldError("forgotEmail", "Digite um e-mail válido.");
+      return;
+    }
+    recoveryEmail = email;
+    document.getElementById("forgotStep1").classList.add("hidden");
+    document.getElementById("forgotStep2").classList.remove("hidden");
+    return;
+  }
+
+  // Passo 2: valida e salva a nova senha
+  const password = document.getElementById("resetPassword").value;
+  const confirmation = document.getElementById("resetConfirm").value;
+
+  if (password.length < 6) {
+    setFieldError("resetPassword", "A senha precisa ter pelo menos 6 caracteres.");
+    return;
+  }
+  if (password !== confirmation) {
+    setFieldError("resetConfirm", "As senhas não são iguais.");
+    return;
+  }
+
+  const users = loadUsers();
+  const user = users.find(function (item) {
+    return item.email === recoveryEmail;
+  });
+
+  if (!user) {
+    // Na simulação, avisamos; num sistema real o e-mail nem teria chegado
+    setFieldError("resetConfirm", "Não existe conta com este e-mail. Crie uma conta.");
+    return;
+  }
+
+  user.password = password;
+  saveUsers(users);
+  showAuthView("login");
+  document.getElementById("loginEmail").value = recoveryEmail;
+  showToast("Senha alterada! Entre com a nova senha.", "success");
+}
+
+// ----- Criar acesso: cliente ou interessado -----
+
+// Mostra os campos certos conforme a resposta "Sua empresa já é cliente?"
+function updateSignupType() {
+  const isClient = getSignupType() === "client";
+  document.getElementById("clientFields").classList.toggle("hidden", !isClient);
+  document.getElementById("leadFields").classList.toggle("hidden", isClient);
+  document.getElementById("signupSubmit").textContent = isClient ? "Criar conta" : "Quero conhecer o EventHub";
+  clearErrors("signupForm");
+}
+
+function getSignupType() {
+  return document.querySelector('input[name="customerType"]:checked').value;
+}
+
+function handleSignup(event) {
+  event.preventDefault();
+  clearErrors("signupForm");
+
+  if (getSignupType() === "client") {
+    createClientAccount();
+  } else {
+    saveLead();
+  }
+}
+
+// Cliente: o código da empresa precisa existir para liberar a conta
+function createClientAccount() {
+  const name = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+  const code = document.getElementById("companyCode").value.trim().toUpperCase();
+  const password = document.getElementById("signupPassword").value;
+  const confirmation = document.getElementById("signupConfirm").value;
+
+  const company = CLIENT_COMPANIES.find(function (item) {
+    return item.code === code;
+  });
+
+  let valid = true;
+  if (name.length < 3) {
+    setFieldError("signupName", "Informe seu nome completo.");
+    valid = false;
+  }
+  if (!isValidEmail(email)) {
+    setFieldError("signupEmail", "Digite um e-mail válido.");
+    valid = false;
+  } else if (findUser(email)) {
+    setFieldError("signupEmail", "Já existe uma conta com este e-mail. Use \"Esqueceu sua senha?\".");
+    valid = false;
+  }
+  if (!company) {
+    setFieldError("companyCode", "Código não encontrado. Confira com sua empresa ou escolha \"Não, quero conhecer\".");
+    valid = false;
+  }
+  if (password.length < 6) {
+    setFieldError("signupPassword", "A senha precisa ter pelo menos 6 caracteres.");
+    valid = false;
+  }
+  if (password !== confirmation) {
+    setFieldError("signupConfirm", "As senhas não são iguais.");
+    valid = false;
+  }
+  if (!valid) return;
+
+  const users = loadUsers();
+  users.push({ name: name, email: email, password: password, company: company.name });
+  saveUsers(users);
+
+  document.getElementById("signupForm").reset();
+  updateSignupType();
+  showAuthView("login");
+  document.getElementById("loginEmail").value = email;
+  showToast("Conta criada para " + company.name + "! Agora é só entrar.", "success");
+}
+
+// Interessado: vira um contato para a equipe comercial (aparece em Configurações)
+function saveLead() {
+  const name = document.getElementById("leadName").value.trim();
+  const email = document.getElementById("leadEmail").value.trim().toLowerCase();
+  const company = document.getElementById("leadCompany").value.trim();
+
+  let valid = true;
+  if (name.length < 3) {
+    setFieldError("leadName", "Informe seu nome completo.");
+    valid = false;
+  }
+  if (!isValidEmail(email)) {
+    setFieldError("leadEmail", "Digite um e-mail válido.");
+    valid = false;
+  }
+  if (company === "") {
+    setFieldError("leadCompany", "Informe a empresa ou instituição.");
+    valid = false;
+  }
+  if (!valid) return;
+
+  const leads = loadLeads();
+  leads.push({
+    date: addDays(0),
+    name: name,
+    email: email,
+    company: company,
+    phone: document.getElementById("leadPhone").value.trim(),
+    eventsPerYear: document.getElementById("leadEvents").value,
+    message: document.getElementById("leadMessage").value.trim()
+  });
+  localStorage.setItem("eventhub_leads", JSON.stringify(leads));
+
+  document.getElementById("signupForm").reset();
+  updateSignupType();
+  showAuthView("leadSuccess");
+}
+
+function loadLeads() {
+  const saved = localStorage.getItem("eventhub_leads");
+  return saved ? JSON.parse(saved) : [];
+}
+
+// ----- Entrar e sair do sistema -----
 function logout() {
   localStorage.removeItem("eventhub_logged");
   document.getElementById("loginForm").reset();
+  clearErrors("loginForm");
+  hideLoginMessage();
+  showAuthView("login");
   document.getElementById("appShell").classList.add("hidden");
   document.getElementById("loginScreen").classList.remove("hidden");
   showToast("Você saiu do sistema.", "success");
 }
 
 function showApp() {
+  showLoggedUser();
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("appShell").classList.remove("hidden");
   showPage("dashboard");
+}
+
+// Mostra nome, e-mail e iniciais de quem entrou no menu e no topo
+function showLoggedUser() {
+  const user = findUser(localStorage.getItem("eventhub_logged")) || findUser(DEMO_EMAIL);
+  const words = user.name.split(" ");
+  const initials = (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+
+  document.getElementById("sidebarUserName").textContent = user.name;
+  document.getElementById("sidebarUserEmail").textContent = user.email;
+  document.getElementById("sidebarAvatar").textContent = initials;
+  document.getElementById("topbarAvatar").textContent = initials;
 }
 
 
@@ -594,6 +953,8 @@ function saveEvent(submitEvent) {
     Object.assign(event, eventData);
     if (pendingWeather) event.weather = pendingWeather;
     showToast("Evento atualizado com sucesso.", "success");
+    // Se a capacidade aumentou, quem está na lista de espera pode ganhar vaga
+    promoteWaitlist(event.id);
   } else {
     // Novo: cria um id e adiciona na lista
     eventData.id = nextId(db.events);
@@ -609,7 +970,7 @@ function saveEvent(submitEvent) {
 }
 
 function deleteEvent(eventId) {
-  askConfirmation("Excluir evento", "Excluir este evento? As inscrições e a programação dele também serão apagadas.", "Excluir", function () {
+  askConfirmation("Excluir evento", "Excluir este evento? As inscrições e a programação dele também serão apagadas. Os participantes continuam cadastrados.", "Excluir", function () {
     // Remove o evento
     db.events = db.events.filter(function (event) {
       return event.id !== eventId;
@@ -623,10 +984,7 @@ function deleteEvent(eventId) {
       return session.eventId !== eventId;
     });
 
-    // Participantes e palestrantes continuam cadastrados, só ficam "Sem evento"
-    db.participants.forEach(function (participant) {
-      if (participant.eventId === eventId) participant.eventId = null;
-    });
+    // Palestrantes continuam cadastrados, só ficam "Sem evento"
     db.speakers.forEach(function (speaker) {
       if (speaker.eventId === eventId) speaker.eventId = null;
     });
@@ -754,8 +1112,9 @@ function renderParticipants() {
         "<td>" + escapeHTML(participant.cpf) + "</td>" +
         "<td>" + escapeHTML(participant.email) + "</td>" +
         "<td>" + escapeHTML(participant.phone || "—") + "</td>" +
-        "<td>" + escapeHTML(getEventName(participant.eventId)) + "</td>" +
+        "<td>" + countParticipantRegistrations(participant.id) + "</td>" +
         "<td>" +
+          iconButton("btn-participant-register", "Inscrever em evento", "bi-ticket-perforated", participant.id) +
           iconButton("btn-participant-edit", "Editar", "bi-pencil", participant.id) +
           iconButton("btn-participant-delete", "Excluir", "bi-trash", participant.id, true) +
         "</td>" +
@@ -763,6 +1122,7 @@ function renderParticipants() {
   });
   document.getElementById("participantsBody").innerHTML = rows;
 
+  connectButtons(".btn-participant-register", openRegistrationForm);
   connectButtons(".btn-participant-edit", openParticipantForm);
   connectButtons(".btn-participant-delete", deleteParticipant);
 
@@ -779,8 +1139,6 @@ function openParticipantForm(participantId) {
   document.getElementById("participantForm").reset();
   editingParticipantId = participantId || null;
 
-  let selectedEvent = null;
-
   if (editingParticipantId) {
     const participant = findById(db.participants, editingParticipantId);
     document.getElementById("participantFormTitle").textContent = "Editar participante";
@@ -788,12 +1146,10 @@ function openParticipantForm(participantId) {
     document.getElementById("participantCpf").value = participant.cpf;
     document.getElementById("participantEmail").value = participant.email;
     document.getElementById("participantPhone").value = participant.phone;
-    selectedEvent = participant.eventId;
   } else {
     document.getElementById("participantFormTitle").textContent = "Novo participante";
   }
 
-  fillSelect("participantEvent", db.events, selectedEvent, "Selecione o evento");
   openModal("modal-participant");
 }
 
@@ -801,7 +1157,6 @@ function saveParticipant(submitEvent) {
   submitEvent.preventDefault();
 
   const cpfNumbers = onlyNumbers(document.getElementById("participantCpf").value);
-  const eventId = Number(document.getElementById("participantEvent").value);
 
   // Validação 1: CPF com 11 números
   if (cpfNumbers.length !== 11) {
@@ -818,18 +1173,11 @@ function saveParticipant(submitEvent) {
     return;
   }
 
-  // Validação 3: evento lotado (só no cadastro novo, que cria a inscrição)
-  if (!editingParticipantId && isEventFull(eventId)) {
-    showToast("Este evento já atingiu a capacidade máxima.", "error");
-    return;
-  }
-
   const participantData = {
     name: document.getElementById("participantName").value.trim(),
     cpf: formatCpf(cpfNumbers),
     email: document.getElementById("participantEmail").value.trim(),
-    phone: document.getElementById("participantPhone").value.trim(),
-    eventId: eventId
+    phone: document.getElementById("participantPhone").value.trim()
   };
 
   if (editingParticipantId) {
@@ -838,9 +1186,7 @@ function saveParticipant(submitEvent) {
   } else {
     participantData.id = nextId(db.participants);
     db.participants.push(participantData);
-    // Todo participante novo já ganha a inscrição no evento escolhido
-    createRegistration(participantData.id, eventId, "Confirmada");
-    showToast("Participante cadastrado e inscrito com sucesso.", "success");
+    showToast("Participante cadastrado. Use o ícone de ingresso para inscrevê-lo em um evento.", "success");
   }
 
   saveData();
@@ -868,37 +1214,31 @@ function deleteParticipant(participantId) {
 
 function renderRegistrations() {
   const active = getActiveRegistrations();
-  const present = active.filter(function (registration) {
+  const confirmed = active.filter(function (registration) {
+    return registration.status === "Confirmada";
+  });
+  const present = confirmed.filter(function (registration) {
     return registration.checkedIn;
+  }).length;
+  const waiting = db.registrations.filter(function (registration) {
+    return registration.status === "Lista de espera";
   }).length;
 
   document.getElementById("regTotal").textContent = active.length;
   document.getElementById("regPresent").textContent = present;
-  document.getElementById("regPending").textContent = active.length - present;
+  document.getElementById("regPending").textContent = confirmed.length - present;
+  document.getElementById("regWaitlist").textContent = waiting;
 
   let rows = "";
   db.registrations.forEach(function (registration) {
-    const isCancelled = registration.status === "Cancelada";
-    const checkin = registration.checkedIn
-      ? '<span class="status">Presente</span>'
-      : '<span class="status pending">Aguardando</span>';
-
-    let actions = "—";
-    if (!isCancelled) {
-      actions = registration.checkedIn
-        ? iconButton("btn-checkin", "Desfazer check-in", "bi-arrow-counterclockwise", registration.id)
-        : iconButton("btn-checkin", "Fazer check-in", "bi-check2-circle", registration.id);
-      actions += iconButton("btn-cancel-registration", "Cancelar inscrição", "bi-x-circle", registration.id, true);
-    }
-
     rows +=
       "<tr>" +
         "<td>" + escapeHTML(getParticipantName(registration.participantId)) + "</td>" +
         "<td>" + escapeHTML(getEventName(registration.eventId)) + "</td>" +
         "<td>" + formatDate(registration.date) + "</td>" +
-        '<td><span class="status ' + getStatusClass(registration.status) + '">' + registration.status + "</span></td>" +
-        "<td>" + (isCancelled ? "—" : checkin) + "</td>" +
-        "<td>" + actions + "</td>" +
+        "<td>" + statusCell(registration) + "</td>" +
+        "<td>" + checkinCell(registration) + "</td>" +
+        "<td>" + actionButtons(registration) + "</td>" +
       "</tr>";
   });
 
@@ -907,26 +1247,80 @@ function renderRegistrations() {
   }
   document.getElementById("registrationsBody").innerHTML = rows;
 
+  connectButtons(".btn-confirm-registration", confirmRegistration);
   connectButtons(".btn-checkin", toggleCheckin);
   connectButtons(".btn-cancel-registration", cancelRegistration);
+  connectButtons(".btn-reactivate-registration", reactivateRegistration);
 }
 
-function openRegistrationForm() {
+// Etiqueta de status + observação (posição na fila ou reativação)
+function statusCell(registration) {
+  let html = '<span class="status ' + getStatusClass(registration.status) + '">' + registration.status + "</span>";
+
+  if (registration.status === "Lista de espera") {
+    const position = getWaitlist(registration.eventId).indexOf(registration) + 1;
+    html += '<small class="status-note">' + position + "º na fila</small>";
+  }
+  if (registration.reactivatedOn) {
+    html += '<small class="status-note">Reativada em ' + formatDate(registration.reactivatedOn) + "</small>";
+  }
+  return html;
+}
+
+// Coluna de check-in: só faz sentido para inscrição confirmada
+function checkinCell(registration) {
+  if (registration.status === "Confirmada") {
+    return registration.checkedIn
+      ? '<span class="status">Presente</span>'
+      : '<span class="status pending">Aguardando</span>';
+  }
+  if (registration.status === "Pendente") {
+    return '<small class="status-note">Confirme antes</small>';
+  }
+  return "—";
+}
+
+// Cada status tem as suas ações
+function actionButtons(registration) {
+  const id = registration.id;
+  const cancel = iconButton("btn-cancel-registration", "Cancelar inscrição", "bi-x-circle", id, true);
+
+  if (registration.status === "Pendente") {
+    return iconButton("btn-confirm-registration", "Confirmar inscrição", "bi-check-lg", id) + cancel;
+  }
+  if (registration.status === "Confirmada") {
+    const checkin = registration.checkedIn
+      ? iconButton("btn-checkin", "Desfazer check-in", "bi-arrow-counterclockwise", id)
+      : iconButton("btn-checkin", "Fazer check-in (marcar presença)", "bi-person-check", id);
+    return checkin + cancel;
+  }
+  if (registration.status === "Lista de espera") {
+    return cancel;
+  }
+  // Cancelada: pode voltar atrás
+  return iconButton("btn-reactivate-registration", "Reativar inscrição", "bi-arrow-repeat", id);
+}
+
+// Abre a janela de inscrição. Se vier um participante (ícone de ingresso
+// na tela Participantes), ele já aparece selecionado.
+function openRegistrationForm(participantId) {
   document.getElementById("registrationForm").reset();
-  fillSelect("registrationParticipant", db.participants, null, "Selecione o participante");
+  fillSelect("registrationParticipant", db.participants, participantId || null, "Selecione o participante");
   fillSelect("registrationEvent", db.events, null, "Selecione o evento");
   openModal("modal-registration");
 }
 
 function createRegistration(participantId, eventId, status) {
-  db.registrations.push({
+  const registration = {
     id: nextId(db.registrations),
     participantId: participantId,
     eventId: eventId,
     date: addDays(0),
     status: status,
     checkedIn: false
-  });
+  };
+  db.registrations.push(registration);
+  return registration;
 }
 
 function saveRegistration(submitEvent) {
@@ -936,46 +1330,110 @@ function saveRegistration(submitEvent) {
   const eventId = Number(document.getElementById("registrationEvent").value);
   const status = document.getElementById("registrationStatus").value;
 
-  // Não deixa inscrever a mesma pessoa duas vezes no mesmo evento
-  const duplicated = getActiveRegistrations().some(function (registration) {
-    return registration.participantId === participantId && registration.eventId === eventId;
+  // Validação 1: a pessoa já tem inscrição aberta neste evento (inclusive na fila)
+  const open = findOpenRegistration(participantId, eventId);
+  if (open) {
+    showToast("Este participante já tem inscrição neste evento (" + open.status + ").", "error");
+    return;
+  }
+
+  // Validação 2: a pessoa já se inscreveu e cancelou -> reativa a inscrição antiga,
+  // em vez de criar outra (assim o histórico fica em uma linha só)
+  const cancelled = db.registrations.find(function (registration) {
+    return registration.participantId === participantId &&
+      registration.eventId === eventId &&
+      registration.status === "Cancelada";
   });
-  if (duplicated) {
-    showToast("Este participante já está inscrito neste evento.", "error");
-    return;
-  }
-
-  if (isEventFull(eventId)) {
-    showToast("Este evento já atingiu a capacidade máxima.", "error");
-    return;
-  }
-
-  createRegistration(participantId, eventId, status);
-  saveData();
   closeModal("modal-registration");
+  if (cancelled) {
+    reactivateRegistration(cancelled.id);
+    return;
+  }
+
+  // Validação 3: evento lotado -> vai para a lista de espera
+  if (isEventFull(eventId)) {
+    createRegistration(participantId, eventId, "Lista de espera");
+    const position = getWaitlist(eventId).length;
+    showToast("Evento lotado: inscrição na lista de espera (" + position + "º na fila).", "warning");
+  } else {
+    createRegistration(participantId, eventId, status);
+    showToast("Inscrição realizada com sucesso.", "success");
+  }
+
+  saveData();
   renderAll();
-  showToast("Inscrição realizada com sucesso.", "success");
 }
 
+// Pendente -> Confirmada
+function confirmRegistration(registrationId) {
+  const registration = findById(db.registrations, registrationId);
+  registration.status = "Confirmada";
+
+  saveData();
+  renderAll();
+  showToast("Inscrição confirmada.", "success");
+}
+
+// Check-in = marcar que a pessoa chegou ao evento (presença)
 function toggleCheckin(registrationId) {
   const registration = findById(db.registrations, registrationId);
   registration.checkedIn = !registration.checkedIn;
 
   saveData();
   renderAll();
-  showToast(registration.checkedIn ? "Check-in confirmado!" : "Check-in desfeito.", "success");
+  showToast(registration.checkedIn ? "Check-in feito: presença registrada!" : "Check-in desfeito.", "success");
 }
 
 function cancelRegistration(registrationId) {
-  askConfirmation("Cancelar inscrição", "Cancelar esta inscrição? A vaga ficará livre.", "Cancelar inscrição", function () {
+  askConfirmation("Cancelar inscrição", "Cancelar esta inscrição? A vaga será liberada para a lista de espera.", "Cancelar inscrição", function () {
     const registration = findById(db.registrations, registrationId);
     registration.status = "Cancelada";
     registration.checkedIn = false;
 
+    showToast("Inscrição cancelada.", "error");
+
+    // A vaga liberada vai para o primeiro da lista de espera
+    promoteWaitlist(registration.eventId);
+
     saveData();
     renderAll();
-    showToast("Inscrição cancelada.", "error");
   });
+}
+
+// Participante cancelou e voltou atrás
+function reactivateRegistration(registrationId) {
+  const registration = findById(db.registrations, registrationId);
+  registration.reactivatedOn = addDays(0);
+
+  // Se ainda há vaga, volta como confirmada; se lotou, entra no fim da fila
+  if (isEventFull(registration.eventId)) {
+    registration.status = "Lista de espera";
+    // Sai do lugar antigo e vai para o fim da lista (fila por ordem de chegada)
+    db.registrations = db.registrations.filter(function (item) {
+      return item.id !== registration.id;
+    });
+    registration.id = nextId(db.registrations);
+    db.registrations.push(registration);
+    showToast("Inscrição reativada, mas o evento lotou: foi para a lista de espera.", "warning");
+  } else {
+    registration.status = "Confirmada";
+    showToast("Inscrição reativada e confirmada.", "success");
+  }
+
+  saveData();
+  renderAll();
+}
+
+// Enquanto houver vaga, o primeiro da lista de espera sobe para "Pendente"
+function promoteWaitlist(eventId) {
+  let waitlist = getWaitlist(eventId);
+
+  while (waitlist.length > 0 && !isEventFull(eventId)) {
+    const next = waitlist[0];
+    next.status = "Pendente";
+    showToast(getParticipantName(next.participantId) + " saiu da lista de espera. Confirme a inscrição.", "success");
+    waitlist = getWaitlist(eventId);
+  }
 }
 
 
@@ -1239,8 +1697,31 @@ function saveApiKey(inputId, storageKey, apiName) {
 }
 
 
+// Lista de interessados (pedidos feitos na tela "Criar acesso")
+function renderLeads() {
+  let rows = "";
+  loadLeads().forEach(function (lead) {
+    rows +=
+      "<tr>" +
+        "<td>" + formatDate(lead.date) + "</td>" +
+        "<td>" + escapeHTML(lead.name) + "</td>" +
+        "<td>" + escapeHTML(lead.company) + "</td>" +
+        "<td>" + escapeHTML(lead.email) + "</td>" +
+        "<td>" + escapeHTML(lead.phone || "—") + "</td>" +
+        "<td>" + escapeHTML(lead.eventsPerYear) + "</td>" +
+      "</tr>";
+  });
+
+  if (rows === "") {
+    rows = '<tr><td colspan="6">Nenhum pedido de contato ainda.</td></tr>';
+  }
+  document.getElementById("leadsBody").innerHTML = rows;
+}
+
+
 /* ---------- Redesenha todas as telas com os dados atuais ---------- */
 function renderAll() {
+  renderLeads();
   renderDashboard();
   renderEvents();
   renderParticipants();
@@ -1254,9 +1735,19 @@ function renderAll() {
 /* ---------- 15. Início ---------- */
 
 function connectEvents() {
-  // Login, senha e logout
+  // Acesso: login, esqueci a senha, criar conta e logout
   document.getElementById("loginForm").addEventListener("submit", handleLogin);
   document.getElementById("togglePassword").addEventListener("click", togglePassword);
+  document.getElementById("forgotForm").addEventListener("submit", handleForgot);
+  document.getElementById("signupForm").addEventListener("submit", handleSignup);
+  document.querySelectorAll('input[name="customerType"]').forEach(function (radio) {
+    radio.addEventListener("change", updateSignupType);
+  });
+  document.querySelectorAll("[data-auth]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      showAuthView(button.dataset.auth);
+    });
+  });
   document.getElementById("logoutBtn").addEventListener("click", logout);
 
   // Tema
@@ -1342,7 +1833,12 @@ function start() {
   }
 
   // Se já estava logado, vai direto para o sistema
-  if (localStorage.getItem("eventhub_logged") === "true") {
+  const logged = localStorage.getItem("eventhub_logged");
+  if (logged === "true") {
+    // versão anterior do sistema guardava só "true": consideramos o administrador
+    localStorage.setItem("eventhub_logged", DEMO_EMAIL);
+  }
+  if (logged) {
     showApp();
   }
 }

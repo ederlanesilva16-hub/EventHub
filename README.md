@@ -16,7 +16,8 @@ O EventHub propõe centralizar essas tarefas: a pessoa organizadora entra no pai
 
 ## O que o MVP oferece
 
-- Login demonstrativo com controle para mostrar ou ocultar a senha.
+- Login com mostrar/ocultar senha, validação dos campos e bloqueio após 3 tentativas erradas.
+- Recuperação de senha (envio de e-mail simulado) e criação de acesso: conta para empresa-cliente (com código) ou pedido de contato para interessados.
 - Dashboard com indicadores, gráfico de inscrições, próximos eventos e atividade recente.
 - Cadastro, edição, pesquisa, filtro, detalhes e exclusão de eventos.
 - Listas de eventos e participantes com DataTables (pesquisa, ordenação e paginação).
