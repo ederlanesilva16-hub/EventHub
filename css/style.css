@@ -727,8 +727,8 @@ textarea.auth-input {
   cursor: pointer;
 }
 
-/* Destaca o cartão da opção marcada */
-.login-form .choice:has(input:checked) {
+/* Destaca o cartão da opção marcada (a classe é colocada pelo JavaScript) */
+.login-form .choice.selected {
   border-color: var(--primary);
   background: var(--primary-soft);
 }
@@ -947,6 +947,11 @@ textarea.auth-input {
   display: grid;
   grid-template-columns: 1fr;
   gap: 18px;
+  margin-bottom: 18px;
+}
+
+.dashboard-grid .panel {
+  margin-bottom: 0; /* o espaço entre os painéis já vem do gap */
 }
 
 /* Gráfico de barras feito só com HTML e CSS */

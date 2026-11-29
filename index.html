@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="EventHub - Sistema de gestão de eventos corporativos">
   <title>EventHub | Gestão de eventos</title>
+  <link rel="icon" type="image/png" href="assets/images/eventhub-icone.png">
 
   <!-- Fonte, ícones e estilo do DataTables (carregados por CDN) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -128,7 +129,7 @@
         <!-- Pergunta que define qual formulário aparece -->
         <fieldset class="choice-group">
           <legend>Sua empresa já é cliente do EventHub?</legend>
-          <label class="choice">
+          <label class="choice selected">
             <input type="radio" name="customerType" value="client" checked>
             <span><strong>Sim, minha empresa é cliente</strong><small>Tenho o código da empresa</small></span>
           </label>
@@ -305,6 +306,22 @@
               <div id="upcomingList" class="upcoming-list"></div>
             </article>
           </div>
+
+          <!-- Atividade recente: últimos eventos cadastrados -->
+          <article class="panel">
+            <div class="panel-heading">
+              <div><h3>Atividade recente</h3><p>Últimos eventos cadastrados</p></div>
+              <button class="text-btn" type="button" data-page="events">Gerenciar eventos</button>
+            </div>
+            <div class="table-wrap">
+              <table class="simple-table">
+                <thead>
+                  <tr><th>Evento</th><th>Data</th><th>Local</th><th>Status</th></tr>
+                </thead>
+                <tbody id="recentBody"></tbody>
+              </table>
+            </div>
+          </article>
         </section>
 
         <!-- ========== TELA 3 - EVENTOS ========== -->

@@ -144,7 +144,10 @@ function formatCpf(numbers) {
 
 // Evita que um texto digitado vire HTML ao ser colocado na tela
 function escapeHTML(text) {
-  return String(text ?? "")
+  if (text === null || text === undefined) {
+    text = "";
+  }
+  return String(text)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -331,10 +334,11 @@ function clearErrors(formId) {
 
 // Troca a tela de acesso: "login", "forgot", "signup" ou "leadSuccess"
 function showAuthView(view) {
-  const forms = { login: "loginForm", forgot: "forgotForm", signup: "signupForm", leadSuccess: "leadSuccess" };
-  Object.keys(forms).forEach(function (name) {
-    document.getElementById(forms[name]).classList.toggle("hidden", name !== view);
-  });
+  // Esconde as quatro áreas e mostra só a escolhida
+  document.getElementById("loginForm").classList.toggle("hidden", view !== "login");
+  document.getElementById("forgotForm").classList.toggle("hidden", view !== "forgot");
+  document.getElementById("signupForm").classList.toggle("hidden", view !== "signup");
+  document.getElementById("leadSuccess").classList.toggle("hidden", view !== "leadSuccess");
 
   // Sempre que abre "Esqueci a senha", começa no passo 1
   if (view === "forgot") {
@@ -499,6 +503,13 @@ function handleForgot(event) {
 // Mostra os campos certos conforme a resposta "Sua empresa já é cliente?"
 function updateSignupType() {
   const isClient = getSignupType() === "client";
+
+  // Destaca o cartão da opção marcada (classe "selected" no <label>)
+  document.querySelectorAll(".choice").forEach(function (label) {
+    const radio = label.querySelector("input");
+    label.classList.toggle("selected", radio.checked);
+  });
+
   document.getElementById("clientFields").classList.toggle("hidden", !isClient);
   document.getElementById("leadFields").classList.toggle("hidden", isClient);
   document.getElementById("signupSubmit").textContent = isClient ? "Criar conta" : "Quero conhecer o EventHub";
@@ -751,6 +762,7 @@ function renderDashboard() {
 
   renderRegistrationChart();
   renderUpcomingEvents();
+  renderRecentEvents();
 }
 
 // Soma o valor de inscrição de cada inscrição ativa
@@ -823,6 +835,33 @@ function renderUpcomingEvents() {
       "</div>";
   });
   list.innerHTML = html;
+}
+
+
+// Atividade recente: os 5 últimos eventos cadastrados (maior id = mais novo)
+function renderRecentEvents() {
+  const recent = db.events
+    .slice() // copia a lista para não mudar a ordem original
+    .sort(function (a, b) {
+      return b.id - a.id;
+    })
+    .slice(0, 5);
+
+  let rows = "";
+  recent.forEach(function (event) {
+    rows +=
+      "<tr>" +
+        "<td><strong>" + escapeHTML(event.name) + "</strong></td>" +
+        "<td>" + formatDate(event.date) + "</td>" +
+        "<td>" + escapeHTML(event.location) + "</td>" +
+        '<td><span class="status ' + getStatusClass(event.status) + '">' + event.status + "</span></td>" +
+      "</tr>";
+  });
+
+  if (rows === "") {
+    rows = '<tr><td colspan="4">Nenhum evento cadastrado.</td></tr>';
+  }
+  document.getElementById("recentBody").innerHTML = rows;
 }
 
 
