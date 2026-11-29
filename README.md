@@ -46,7 +46,7 @@ O EventHub propõe centralizar essas tarefas: a pessoa organizadora entra no pai
 | Modo claro/escuro persistente | Implementado com `localStorage` |
 | DataTables em eventos e participantes | Implementado |
 | Geocodificação com API Ninjas | Implementada; retorna coordenadas e dados do local |
-| Previsão com OpenWeatherMap | Implementada; requer as duas chaves e previsão até 5 dias |
+| Previsão com Open-Meteo | Implementada; API aberta (sem chave), previsão até 16 dias |
 | Notificações de sucesso e erro | Implementadas |
 | Interface responsiva | Estilos adaptados para telas menores |
 | Persistência local | Dados guardados no `localStorage` |
@@ -65,12 +65,12 @@ Não é necessário instalar dependências. jQuery, DataTables, Bootstrap Icons 
 
 ## Configurar as APIs
 
-Cole as chaves no arquivo `js/config.js` (não há campo de chave na tela). As chaves usadas são:
+Só a API Ninjas precisa de chave: cole-a no arquivo `js/config.js` (não há campo de chave na tela). As APIs usadas são:
 
 - **API Ninjas:** gere uma chave em [api-ninjas.com](https://api-ninjas.com/). Ela geocodifica a cidade e retorna latitude, longitude, estado e país.
-- **OpenWeatherMap:** gere uma chave em [openweathermap.org](https://openweathermap.org/api). No formulário de evento, informe a cidade e a data e clique em **Consultar localização e clima**. O resultado pode ser visto no formulário e nos detalhes do evento.
+- **Open-Meteo:** não precisa de chave. No formulário de evento, informe a cidade e a data e clique em **Consultar localização e clima**. O resultado aparece no formulário e nos detalhes do evento.
 
-A integração usa a previsão de 5 dias em intervalos de 3 horas, por coordenadas. A previsão só pode ser exibida quando a data do evento está dentro desse período. Atenção: num site sem servidor, a chave fica visível para quem abrir o código. Use chaves do plano gratuito e gere chaves novas depois da apresentação; em produção, as chaves ficariam em um backend.
+A previsão da Open-Meteo cobre os próximos 16 dias, por coordenadas (latitude e longitude da API Ninjas). Atenção: num site sem servidor, a chave fica visível para quem abrir o código. Use chaves do plano gratuito e gere chaves novas depois da apresentação; em produção, as chaves ficariam em um backend.
 
 ## Fluxo demonstrável
 
@@ -81,7 +81,7 @@ Login → Dashboard → Cadastrar evento → Associar palestrantes
 
 ## Tecnologias e estrutura
 
-HTML5, CSS3 (Flexbox, Grid Layout, variáveis e media queries mobile first), JavaScript, jQuery (`$.ajax`), DataTables, Bootstrap Icons, API Ninjas, OpenWeatherMap e BrasilAPI.
+HTML5, CSS3 (Flexbox, Grid Layout, variáveis e media queries mobile first), JavaScript, jQuery (`$.ajax`), DataTables, Bootstrap Icons, API Ninjas, Open-Meteo e BrasilAPI.
 
 ```text
 .

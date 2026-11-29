@@ -22,7 +22,7 @@
 /* ---------- 1. Dados de exemplo e armazenamento ---------- */
 
 // Nome da "gaveta" do localStorage onde guardamos todos os dados
-const STORAGE_KEY = "eventhub_db_v4";
+const STORAGE_KEY = "eventhub_db_v5";
 
 // Credenciais fixas do login de demonstração
 const DEMO_EMAIL = "admin@eventhub.com";
@@ -39,11 +39,11 @@ const DEMO_PASSWORD = "123456";
 function createSampleData() {
   return {
     events: [
-      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", cep: "89010-000", location: "Centro de Inovação", city: "Blumenau, SC", latitude: -26.9194, longitude: -49.0661, capacity: 180, price: 49.9, status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: { description: "céu limpo", min: 18, max: 27, date: addDays(3) } },
-      { id: 2, name: "Design Experience", category: "Design", date: addDays(10), time: "14:00", cep: "", location: "Centro de Convenções", city: "Florianópolis, SC", latitude: -27.5954, longitude: -48.548, capacity: 120, price: 35, status: "Publicado", description: "Criatividade e design de produtos.", weather: null },
-      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", latitude: -26.9078, longitude: -48.6619, capacity: 60, price: 0, status: "Finalizado", description: "Workshop para novos empreendedores. Evento já realizado.", weather: null },
-      { id: 4, name: "Workshop de UX na Prática", category: "Design", date: addDays(6), time: "18:30", cep: "", location: "Sala de Treinamento 2", city: "Joinville, SC", latitude: -26.3045, longitude: -48.8487, capacity: 3, price: 20, status: "Publicado", description: "Turma pequena, com apenas 3 vagas: evento lotado e com lista de espera.", weather: null },
-      { id: 5, name: "Confraternização de Fim de Ano", category: "Outro", date: nextChristmas(), time: "20:00", cep: "", location: "Salão de Eventos", city: "Blumenau, SC", capacity: 200, price: 0, status: "Rascunho", description: "Rascunho marcado no Natal (feriado) e ainda sem localização no mapa.", weather: null }
+      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", endTime: "18:00", cep: "89010-000", location: "Centro de Inovação", city: "Blumenau, SC", latitude: -26.9194, longitude: -49.0661, capacity: 180, price: 49.9, status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: { description: "céu limpo", min: 18, max: 27, date: addDays(3) } },
+      { id: 2, name: "Design Experience", category: "Design", date: addDays(10), time: "14:00", endTime: "18:00", cep: "", location: "Centro de Convenções", city: "Florianópolis, SC", latitude: -27.5954, longitude: -48.548, capacity: 120, price: 35, status: "Publicado", description: "Criatividade e design de produtos.", weather: null },
+      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", endTime: "22:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", latitude: -26.9078, longitude: -48.6619, capacity: 60, price: 0, status: "Publicado", description: "Workshop para novos empreendedores. Evento já realizado: aparece como Finalizado automaticamente.", weather: null },
+      { id: 4, name: "Workshop de UX na Prática", category: "Design", date: addDays(6), time: "18:30", endTime: "21:30", cep: "", location: "Sala de Treinamento 2", city: "Joinville, SC", latitude: -26.3045, longitude: -48.8487, capacity: 3, price: 20, status: "Publicado", description: "Turma pequena, com apenas 3 vagas: evento lotado e com lista de espera.", weather: null },
+      { id: 5, name: "Confraternização de Fim de Ano", category: "Outro", date: nextChristmas(), time: "20:00", endTime: "23:30", cep: "", location: "Salão de Eventos", city: "Blumenau, SC", capacity: 200, price: 0, status: "Rascunho", description: "Rascunho marcado no Natal (feriado) e ainda sem localização no mapa.", weather: null }
     ],
     participants: [
       { id: 1, name: "Mariana Costa", cpf: "111.222.333-44", email: "mariana@email.com", phone: "(47) 99911-2233" },
@@ -222,17 +222,53 @@ function getSpeakerName(speakerId) {
   return speaker ? speaker.name : "A definir";
 }
 
+// Data e hora de agora no formato "AAAA-MM-DD HH:MM" (ex.: "2026-11-29 17:40")
+function nowText() {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return addDays(0) + " " + hours + ":" + minutes;
+}
+
+// Quando o evento termina, no mesmo formato: data + horário de término.
+// Eventos antigos sem horário de término acabam às 23:59.
+function eventEndText(event) {
+  return event.date + " " + (event.endTime || "23:59");
+}
+
+// Verdadeiro se o evento já terminou (data e horário de término no passado).
+// Comparar os textos funciona porque o formato vai do maior para o menor:
+// ano, mês, dia, hora, minuto. Ex.: "2026-11-29 17:00" < "2026-11-29 18:00".
+function hasEventEnded(event) {
+  return eventEndText(event) < nowText();
+}
+
+// Status do evento que aparece na tela.
+// O sistema guarda só "Rascunho" ou "Publicado" (o botão que o usuário clicou).
+// "Finalizado" é calculado: um evento publicado que já terminou.
+function getEventStatus(event) {
+  if (event.status === "Publicado" && hasEventEnded(event)) {
+    return "Finalizado";
+  }
+  return event.status;
+}
+
+// "09:00 às 18:00" (ou só "09:00" em eventos antigos sem término)
+function eventHours(event) {
+  return event.endTime ? event.time + " às " + event.endTime : event.time;
+}
+
 // Eventos abertos para inscrição: só os publicados.
 // Rascunho ainda não foi divulgado; finalizado já aconteceu.
 function getOpenEvents() {
   return db.events.filter(function (event) {
-    return event.status === "Publicado";
+    return getEventStatus(event) === "Publicado";
   });
 }
 
 function isEventOpen(eventId) {
   const event = findById(db.events, eventId);
-  return event && event.status === "Publicado";
+  return event && getEventStatus(event) === "Publicado";
 }
 
 // Inscrições que ocupam vaga: confirmadas e pendentes.
@@ -869,7 +905,7 @@ function renderUpcomingEvents() {
 
   const upcoming = db.events
     .filter(function (event) {
-      return event.date >= today && event.status !== "Finalizado";
+      return event.date >= today && getEventStatus(event) === "Publicado";
     })
     .sort(function (a, b) {
       return a.date.localeCompare(b.date); // ordena pela data
@@ -914,7 +950,7 @@ function renderRecentEvents() {
         "<td><strong>" + escapeHTML(event.name) + "</strong></td>" +
         "<td>" + formatDate(event.date) + "</td>" +
         "<td>" + escapeHTML(event.location) + "</td>" +
-        '<td><span class="status ' + getStatusClass(event.status) + '">' + event.status + "</span></td>" +
+        '<td><span class="status ' + getStatusClass(getEventStatus(event)) + '">' + getEventStatus(event) + "</span></td>" +
       "</tr>";
   });
 
@@ -937,7 +973,7 @@ function renderEvents() {
   // 2) Aplica o filtro de status escolhido
   const statusFilter = document.getElementById("eventStatusFilter").value;
   const events = db.events.filter(function (event) {
-    return statusFilter === "" || event.status === statusFilter;
+    return statusFilter === "" || getEventStatus(event) === statusFilter;
   });
 
   // 3) Monta as linhas da tabela
@@ -946,11 +982,12 @@ function renderEvents() {
     rows +=
       "<tr>" +
         "<td><strong>" + escapeHTML(event.name) + "</strong><br><small>" + escapeHTML(event.category) + "</small></td>" +
-        "<td>" + formatDate(event.date) + " · " + escapeHTML(event.time) + "</td>" +
+        "<td>" + formatDate(event.date) + "<br><small>" + escapeHTML(eventHours(event)) + "</small></td>" +
         "<td>" + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</td>" +
-        '<td><span class="status ' + getStatusClass(event.status) + '">' + event.status + "</span></td>" +
+        '<td><span class="status ' + getStatusClass(getEventStatus(event)) + '">' + getEventStatus(event) + "</span></td>" +
         "<td>" + countEventRegistrations(event.id) + " / " + event.capacity + "</td>" +
         "<td>" +
+          (event.status === "Rascunho" ? iconButton("btn-event-publish", "Publicar evento", "bi-send", event.id) : "") +
           iconButton("btn-event-details", "Ver detalhes", "bi-eye", event.id) +
           iconButton("btn-event-edit", "Editar", "bi-pencil", event.id) +
           iconButton("btn-event-delete", "Excluir", "bi-trash", event.id, true) +
@@ -963,6 +1000,7 @@ function renderEvents() {
   connectButtons(".btn-event-details", showEventDetails);
   connectButtons(".btn-event-edit", openEventForm);
   connectButtons(".btn-event-delete", deleteEvent);
+  connectButtons(".btn-event-publish", publishEvent);
 
   // 5) Transforma a tabela em DataTables: busca, ordenação e paginação (RF05)
   eventsTable = new DataTable("#eventsTable", {
@@ -1009,9 +1047,9 @@ function openEventForm(eventId) {
     document.getElementById("eventFormTitle").textContent = "Editar evento";
     document.getElementById("eventName").value = event.name;
     document.getElementById("eventCategory").value = event.category;
-    document.getElementById("eventStatus").value = event.status;
     document.getElementById("eventDate").value = event.date;
     document.getElementById("eventTime").value = event.time;
+    document.getElementById("eventEndTime").value = event.endTime || "23:59";
     document.getElementById("eventCep").value = event.cep || "";
     document.getElementById("eventLocation").value = event.location;
     document.getElementById("eventCity").value = event.city;
@@ -1027,19 +1065,56 @@ function openEventForm(eventId) {
     document.getElementById("eventDate").value = addDays(7);
   }
 
+  updateEventFormButtons();
+
   openModal("modal-event");
 }
 
+// Mostra os botões certos conforme o status do evento aberto
+function updateEventFormButtons() {
+  const draftButton = document.getElementById("saveDraftBtn");
+  const publishButton = document.getElementById("publishBtn");
+  const info = document.getElementById("eventStatusInfo");
+  const event = editingEventId ? findById(db.events, editingEventId) : null;
+
+  if (event && event.status === "Publicado") {
+    // Evento já publicado (ou finalizado): só salva as alterações
+    draftButton.classList.add("hidden");
+    publishButton.innerHTML = '<i class="bi bi-check-lg"></i> Salvar alterações';
+    info.textContent = "Status atual: " + getEventStatus(event) + ".";
+  } else {
+    // Evento novo ou rascunho: pode salvar para depois ou publicar
+    draftButton.classList.remove("hidden");
+    publishButton.innerHTML = '<i class="bi bi-send"></i> Publicar evento';
+    info.textContent = event
+      ? "Status atual: Rascunho. Publique quando quiser abrir as inscrições."
+      : "Salve como rascunho para terminar depois ou publique para abrir as inscrições.";
+  }
+}
+
+// Botão principal (submit): "Publicar evento" ou "Salvar alterações"
 function saveEvent(submitEvent) {
   submitEvent.preventDefault();
+  storeEvent("Publicado");
+}
 
+// Botão "Salvar rascunho": confere os campos obrigatórios e salva como rascunho
+function saveEventDraft() {
+  const form = document.getElementById("eventForm");
+  if (!form.reportValidity()) return; // mostra os avisos de campo obrigatório
+  storeEvent("Rascunho");
+}
+
+// Salva o evento com o status escolhido pelo botão clicado
+function storeEvent(status) {
   // Lê os campos do formulário
   const eventData = {
     name: document.getElementById("eventName").value.trim(),
     category: document.getElementById("eventCategory").value,
-    status: document.getElementById("eventStatus").value,
+    status: status,
     date: document.getElementById("eventDate").value,
     time: document.getElementById("eventTime").value,
+    endTime: document.getElementById("eventEndTime").value,
     cep: document.getElementById("eventCep").value.trim(),
     location: document.getElementById("eventLocation").value.trim(),
     city: document.getElementById("eventCity").value.trim(),
@@ -1053,6 +1128,20 @@ function saveEvent(submitEvent) {
     return;
   }
 
+  // O término precisa ser depois do início
+  if (eventData.endTime <= eventData.time) {
+    showToast("O horário de término precisa ser depois do horário de início.", "error");
+    return;
+  }
+
+  // Para publicar, o evento não pode ter terminado (exceto ao editar um evento
+  // que já foi publicado antes, por exemplo para corrigir um texto)
+  const wasPublished = editingEventId && findById(db.events, editingEventId).status === "Publicado";
+  if (status === "Publicado" && !wasPublished && hasEventEnded(eventData)) {
+    showToast("Para publicar, a data e o horário de término precisam estar no futuro.", "error");
+    return;
+  }
+
   if (editingEventId) {
     // Editar: junta os dados novos com os que já existiam (ex.: previsão do tempo)
     const event = findById(db.events, editingEventId);
@@ -1062,7 +1151,13 @@ function saveEvent(submitEvent) {
       event.latitude = pendingLocation.latitude;
       event.longitude = pendingLocation.longitude;
     }
-    showToast("Evento atualizado com sucesso.", "success");
+    if (wasPublished) {
+      showToast("Alterações salvas.", "success");
+    } else if (status === "Publicado") {
+      showToast("Evento publicado! As inscrições estão abertas.", "success");
+    } else {
+      showToast("Rascunho salvo.", "success");
+    }
     // Se a capacidade aumentou, quem está na lista de espera pode ganhar vaga
     promoteWaitlist(event.id);
   } else {
@@ -1074,7 +1169,7 @@ function saveEvent(submitEvent) {
       eventData.longitude = pendingLocation.longitude;
     }
     db.events.push(eventData);
-    showToast("Evento cadastrado com sucesso.", "success");
+    showToast(status === "Publicado" ? "Evento publicado! As inscrições estão abertas." : "Rascunho salvo. Publique quando estiver pronto.", "success");
   }
 
   pendingWeather = null;
@@ -1082,6 +1177,21 @@ function saveEvent(submitEvent) {
   saveData();
   closeModal("modal-event");
   renderAll();
+}
+
+// Ícone "Publicar" na lista de eventos (só aparece em rascunhos)
+function publishEvent(eventId) {
+  const event = findById(db.events, eventId);
+
+  if (hasEventEnded(event)) {
+    showToast("Este rascunho já terminou (data e horário). Edite antes de publicar.", "error");
+    return;
+  }
+
+  event.status = "Publicado";
+  saveData();
+  renderAll();
+  showToast("\"" + event.name + "\" publicado! As inscrições estão abertas.", "success");
 }
 
 function deleteEvent(eventId) {
@@ -1126,10 +1236,10 @@ function showEventDetails(eventId) {
   document.getElementById("detailsTitle").textContent = event.name;
   document.getElementById("detailsContent").innerHTML =
     "<p>" + escapeHTML(event.description || "Sem descrição.") + "</p>" +
-    "<p><strong>Data:</strong> " + formatDate(event.date) + " às " + escapeHTML(event.time) + "</p>" +
+    "<p><strong>Data:</strong> " + formatDate(event.date) + ", das " + escapeHTML(eventHours(event)) + "</p>" +
     "<p><strong>Local:</strong> " + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</p>" +
     "<p><strong>Vagas:</strong> " + countEventRegistrations(eventId) + " de " + event.capacity + " ocupadas</p>" +
-    "<p><strong>Status:</strong> " + event.status + "</p>" +
+    "<p><strong>Status:</strong> " + getEventStatus(event) + "</p>" +
     "<p><strong>Palestrantes:</strong> " + (speakers.length ? speakers.join(", ") : "a definir") + "</p>" +
     "<p><strong>Clima:</strong> " + weather + "</p>" +
     mapHTML(event);
@@ -1203,7 +1313,7 @@ function handleCepChange() {
   );
 }
 
-// --- Localização (API Ninjas) + clima (OpenWeatherMap) ---
+// --- Localização (API Ninjas) + clima (Open-Meteo) ---
 // A previsão consultada fica guardada aqui até o evento ser salvo
 let pendingWeather = null;
 // A localização (latitude e longitude) também fica guardada: ela desenha o mapa
@@ -1228,7 +1338,7 @@ function handleWeatherLookup() {
       message.textContent = "Localização: " + place.name + " (" + place.state + "). Consultando clima...";
       pendingLocation = { latitude: place.latitude, longitude: place.longitude };
 
-      // Passo 2: com as coordenadas, a OpenWeatherMap devolve a previsão
+      // Passo 2: com as coordenadas, a Open-Meteo devolve a previsão
       searchWeather(
         place.latitude,
         place.longitude,
@@ -1628,7 +1738,7 @@ function showTicket(registrationId) {
   document.getElementById("ticketContent").innerHTML =
     '<p class="eyebrow">INGRESSO</p>' +
     "<h3>" + escapeHTML(event.name) + "</h3>" +
-    "<p>" + formatDate(event.date) + " às " + escapeHTML(event.time) + " · " + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</p>" +
+    "<p>" + formatDate(event.date) + ", das " + escapeHTML(eventHours(event)) + " · " + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</p>" +
     '<img class="ticket-qr" src="' + qrCodeUrl(code) + '" alt="QR Code do ingresso ' + code + '">' +
     '<p class="ticket-code">' + code + "</p>" +
     "<p><strong>" + escapeHTML(getParticipantName(registration.participantId)) + "</strong></p>" +
@@ -1913,7 +2023,7 @@ function renderReports() {
     return registration.checkedIn;
   }).length;
   const published = db.events.filter(function (event) {
-    return event.status === "Publicado";
+    return getEventStatus(event) === "Publicado";
   }).length;
 
   document.getElementById("occupancyRate").textContent = occupancy + "%";
@@ -2047,6 +2157,7 @@ function connectEvents() {
   // Eventos: filtro, CEP e clima
   document.getElementById("eventStatusFilter").addEventListener("change", renderEvents);
   document.getElementById("eventDate").addEventListener("change", handleDateChange);
+  document.getElementById("saveDraftBtn").addEventListener("click", saveEventDraft);
   document.getElementById("checkinCodeForm").addEventListener("submit", handleCheckinByCode);
   document.querySelectorAll("[data-print]").forEach(function (button) {
     button.addEventListener("click", function () {

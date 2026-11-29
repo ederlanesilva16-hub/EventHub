@@ -10,7 +10,8 @@
 
 
 /* ---------- Chaves das APIs ----------
-   As chaves ficam no arquivo js/config.js (objeto DEFAULT_API_KEYS).
+   A chave da API Ninjas fica no arquivo js/config.js (objeto DEFAULT_API_KEYS).
+   As outras APIs (BrasilAPI, Open-Meteo, QR Server e OpenStreetMap) são abertas.
    Não há campo na tela: quem usa o sistema não precisa configurar nada. */
 function getApiKey(apiName) {
   return DEFAULT_API_KEYS[apiName];
@@ -74,60 +75,57 @@ function searchCityLocation(city, onSuccess, onError) {
 }
 
 
-/* ---------- OpenWeatherMap: previsão do tempo (RF08) ----------
-   A previsão gratuita cobre só os próximos 5 dias,
-   em intervalos de 3 horas. */
+/* ---------- Open-Meteo: previsão do tempo (RF08) ----------
+   API pública e gratuita, não precisa de chave.
+   Devolve a previsão diária dos próximos 16 dias:
+   daily.time            -> ["2026-12-01", "2026-12-02", ...]
+   daily.temperature_2m_min / _max -> temperaturas de cada dia
+   daily.weather_code    -> código do tipo de tempo de cada dia */
 function searchWeather(latitude, longitude, eventDate, onSuccess, onError) {
-  const apiKey = getApiKey("weather");
-
-  if (!apiKey) {
-    onError("Chave da OpenWeatherMap não configurada (arquivo js/config.js).");
-    return;
-  }
-
   $.ajax({
     type: "GET",
     dataType: "json",
-    url: "https://api.openweathermap.org/data/2.5/forecast",
-    data: { lat: latitude, lon: longitude, appid: apiKey, units: "metric", lang: "pt_br" },
+    url: "https://api.open-meteo.com/v1/forecast",
+    data: {
+      latitude: latitude,
+      longitude: longitude,
+      daily: "temperature_2m_min,temperature_2m_max,weather_code",
+      timezone: "America/Sao_Paulo",
+      forecast_days: 16
+    },
     success: function (forecast) {
-      // Pega só as previsões do dia do evento.
-      // Cada item tem "dt_txt" no formato "2026-12-01 12:00:00".
-      const dayItems = forecast.list.filter(function (item) {
-        return item.dt_txt.startsWith(eventDate);
-      });
+      // Descobre em qual posição da lista está o dia do evento
+      const index = forecast.daily.time.indexOf(eventDate);
 
-      if (dayItems.length === 0) {
-        onError("Previsão disponível só para os próximos 5 dias.");
+      if (index === -1) {
+        onError("Previsão disponível só para os próximos 16 dias.");
         return;
       }
 
-      // Percorre as previsões do dia para achar a mínima e a máxima
-      let min = dayItems[0].main.temp;
-      let max = dayItems[0].main.temp;
-      dayItems.forEach(function (item) {
-        if (item.main.temp < min) min = item.main.temp;
-        if (item.main.temp > max) max = item.main.temp;
-      });
-
-      // Usa a descrição do horário do meio do dia
-      const middleItem = dayItems[Math.floor(dayItems.length / 2)];
-
       onSuccess({
-        description: middleItem.weather[0].description,
-        min: Math.round(min),
-        max: Math.round(max),
+        description: describeWeather(forecast.daily.weather_code[index]),
+        min: Math.round(forecast.daily.temperature_2m_min[index]),
+        max: Math.round(forecast.daily.temperature_2m_max[index]),
         date: eventDate
       });
     },
-    error: function (request) {
-      if (request.status === 401) {
-        onError("Chave da OpenWeatherMap inválida ou ainda não ativada.");
-      } else {
-        onError("Não foi possível consultar a previsão do tempo.");
-      }
+    error: function () {
+      onError("Não foi possível consultar a previsão do tempo.");
     }
   });
+}
+
+// Transforma o código do tempo (padrão internacional WMO) em texto
+function describeWeather(code) {
+  if (code === 0) return "céu limpo";
+  if (code <= 2) return "parcialmente nublado";
+  if (code === 3) return "nublado";
+  if (code <= 48) return "neblina";
+  if (code <= 57) return "garoa";
+  if (code <= 67) return "chuva";
+  if (code <= 77) return "neve";
+  if (code <= 82) return "pancadas de chuva";
+  return "tempestade com trovoadas";
 }
 
 

@@ -343,6 +343,7 @@
               <option>Rascunho</option>
               <option>Finalizado</option>
             </select>
+            <small class="field-help">Rascunho: salvo para depois. Publicado: aberto para inscrições. Finalizado: já terminou (data e horário de término passaram).</small>
           </div>
 
           <div class="panel">
@@ -548,7 +549,7 @@
           <label for="eventName">Nome do evento</label>
           <input id="eventName" type="text" required>
         </div>
-        <div class="field">
+        <div class="field full">
           <label for="eventCategory">Categoria</label>
           <select id="eventCategory">
             <option>Tecnologia</option>
@@ -558,23 +559,20 @@
             <option>Outro</option>
           </select>
         </div>
-        <div class="field">
-          <label for="eventStatus">Status</label>
-          <select id="eventStatus">
-            <option>Publicado</option>
-            <option>Rascunho</option>
-            <option>Finalizado</option>
-          </select>
-        </div>
-        <div class="field">
+        <div class="field full">
           <label for="eventDate">Data</label>
           <input id="eventDate" type="date" required>
           <!-- Alerta de feriado (BrasilAPI) -->
           <small id="holidayMessage" class="field-help holiday-message" aria-live="polite"></small>
         </div>
         <div class="field">
-          <label for="eventTime">Horário</label>
+          <label for="eventTime">Horário de início</label>
           <input id="eventTime" type="time" value="09:00" required>
+        </div>
+        <div class="field">
+          <label for="eventEndTime">Horário de término</label>
+          <input id="eventEndTime" type="time" value="18:00" required>
+          <small class="field-help">O evento vira "Finalizado" depois deste horário.</small>
         </div>
 
         <!-- RF06: ao sair do campo CEP, o endereço é preenchido pela BrasilAPI -->
@@ -604,15 +602,20 @@
           <textarea id="eventDescription"></textarea>
         </div>
 
-        <!-- RF07 e RF08: API Ninjas (localização) + OpenWeatherMap (clima) -->
+        <!-- RF07 e RF08: API Ninjas (localização) + Open-Meteo (clima) -->
         <div class="field full">
           <button id="weatherBtn" class="btn btn-outline" type="button"><i class="bi bi-cloud-sun"></i> Consultar localização e clima</button>
           <small id="weatherMessage" class="field-help">Preencha a cidade e a data do evento.</small>
         </div>
       </div>
+      <!-- O status vem do botão clicado:
+           "Salvar rascunho" -> Rascunho | "Publicar evento" -> Publicado
+           Finalizado é automático, quando a data do evento passa. -->
+      <p id="eventStatusInfo" class="note status-info"></p>
       <div class="modal-actions">
         <button class="btn btn-outline" type="button" data-close="modal-event">Cancelar</button>
-        <button class="btn btn-primary" type="submit">Salvar evento</button>
+        <button id="saveDraftBtn" class="btn btn-outline" type="button"><i class="bi bi-file-earmark"></i> Salvar rascunho</button>
+        <button id="publishBtn" class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Publicar evento</button>
       </div>
     </form>
   </div>

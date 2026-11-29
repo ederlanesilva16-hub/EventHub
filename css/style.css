@@ -1215,9 +1215,15 @@ textarea.auth-input {
 
 .modal-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 22px;
+}
+
+/* Texto explicando o status, acima dos botões do formulário de evento */
+.status-info {
+  margin-top: 18px;
 }
 
 /* Janela de confirmação de exclusão */
