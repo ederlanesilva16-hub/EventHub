@@ -33,6 +33,10 @@ O EventHub propõe centralizar essas tarefas: a pessoa organizadora entra no pai
 - Mapa do local nos detalhes do evento (OpenStreetMap).
 - Ingresso com QR Code (QR Server) e check-in pelo código do ingresso.
 - Certificado de participação para quem fez check-in, pronto para imprimir ou salvar em PDF.
+- Agenda pública (sem login) com eventos abertos ao público, destaque (anúncio) e compartilhamento no WhatsApp.
+- Inscrição pelo próprio participante: gratuito gera o ingresso na hora; pago fica pendente até o organizador confirmar o pagamento (link de pagamento externo).
+- Eventos privados com lista de convidados, código de acesso e envio da divulgação do evento por e-mail direto pelo sistema (EmailJS), com modelo em HTML e imagem do evento. Sem EmailJS configurado, o envio abre o programa de e-mail (`mailto:`).
+- Aba Anúncios: 3 modelos (Clássico, Minimalista e Com imagem) para montar o anúncio do evento, com cor, textos e QR Code; imprimir/salvar PDF, copiar o texto para redes sociais e compartilhar no WhatsApp.
 
 ## Requisitos da atividade
 
@@ -72,6 +76,12 @@ Só a API Ninjas precisa de chave: cole-a no arquivo `js/config.js` (não há ca
 
 A previsão da Open-Meteo cobre os próximos 16 dias, por coordenadas (latitude e longitude da API Ninjas). Atenção: num site sem servidor, a chave fica visível para quem abrir o código. Use chaves do plano gratuito e gere chaves novas depois da apresentação; em produção, as chaves ficariam em um backend.
 
+## Divulgação de eventos por e-mail (EmailJS)
+
+1. Crie uma conta gratuita em emailjs.com e conecte seu e-mail em **Email Services**.
+2. Em **Email Templates**, crie um modelo: assunto `Divulgação: {{event_name}}`, destinatário `{{to_email}}` e, no conteúdo (editor de código), cole o HTML do arquivo `modelo-divulgacao-emailjs.html`.
+3. Copie o Service ID, o Template ID e a Public Key para `js/email-config.js`.
+
 ## Fluxo demonstrável
 
 ```text
@@ -97,7 +107,7 @@ HTML5, CSS3 (Flexbox, Grid Layout, variáveis e media queries mobile first), Jav
 
 ## Escopo e limitações
 
-Este projeto é um MVP de interface. O login é simulado, os dados ficam apenas no navegador e não há backend, banco compartilhado, autenticação real, envio de convites ou processamento de pagamentos. O CPF tem validação de 11 dígitos e duplicidade, mas ainda não valida matematicamente os dígitos verificadores. A previsão do tempo depende de chaves configuradas e da janela de cinco dias da API.
+Este projeto é um MVP de interface. O login é simulado, os dados ficam apenas no navegador e não há backend, banco compartilhado, autenticação real, envio de e-mails ou processamento de pagamentos. O CPF tem validação de 11 dígitos e duplicidade, mas ainda não valida matematicamente os dígitos verificadores. A previsão do tempo depende de chaves configuradas e da janela de cinco dias da API.
 
 ## Texto curto para apresentação
 

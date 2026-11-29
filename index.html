@@ -74,6 +74,7 @@
         <p id="loginMessage" class="form-message hidden" role="alert"></p>
 
         <button id="loginSubmit" class="btn btn-primary btn-full" type="submit">Entrar <i class="bi bi-arrow-right"></i></button>
+        <button class="btn btn-outline btn-full" type="button" data-agenda="open"><i class="bi bi-calendar-week"></i> Ver eventos abertos</button>
         <p class="auth-switch">Ainda não tem acesso? <button class="link-btn" type="button" data-auth="signup">Criar conta</button></p>
         <p class="demo-hint"><i class="bi bi-info-circle"></i> Demonstração: admin@eventhub.com / 123456</p>
       </form>
@@ -205,6 +206,49 @@
   </section>
 
   <!-- ============================================================
+       AGENDA PÚBLICA (sem login): onde o público descobre os eventos
+       Endereços: .../#agenda (lista) e .../#evento-1 (um evento)
+       ============================================================ -->
+  <section id="publicAgenda" class="public-agenda hidden">
+    <header class="agenda-header">
+      <div class="brand">
+        <span class="brand-mark"><i class="bi bi-calendar-event"></i></span>
+        <span>Event<span>Hub</span></span>
+      </div>
+      <button class="btn btn-outline" type="button" data-agenda="close"><i class="bi bi-person-lock"></i> Área do organizador</button>
+    </header>
+
+    <div class="agenda-content">
+      <div class="agenda-hero">
+        <span class="eyebrow">AGENDA PÚBLICA</span>
+        <h1>Eventos abertos</h1>
+        <p>Escolha um evento e faça sua inscrição. Eventos gratuitos já geram seu ingresso na hora.</p>
+      </div>
+
+      <!-- Eventos privados: entrada pelo código recebido no e-mail de divulgação -->
+      <form id="inviteCodeForm" class="panel invite-box">
+        <div>
+          <h3><i class="bi bi-envelope-open"></i> Tem um código de acesso?</h3>
+          <p>Eventos privados não aparecem na lista. Digite o código que veio no e-mail de divulgação.</p>
+        </div>
+        <div class="inline-form">
+          <label for="inviteCodeInput" class="sr-only">Código de acesso</label>
+          <input id="inviteCodeInput" type="text" placeholder="Ex.: CNV-04001" required>
+          <button class="btn btn-primary" type="submit">Usar código</button>
+        </div>
+        <p id="inviteCodeMessage" class="ticket-message" aria-live="polite"></p>
+      </form>
+
+      <div id="agendaList" class="agenda-grid"></div>
+    </div>
+
+    <footer class="footer">
+      <span>© 2026 EventHub. Projeto acadêmico - SENAI/SC.</span>
+      <span>Feito para simplificar seus eventos.</span>
+    </footer>
+  </section>
+
+  <!-- ============================================================
        ÁREA LOGADA (menu lateral + cabeçalho + conteúdo + rodapé)
        ============================================================ -->
   <div id="appShell" class="app-shell hidden">
@@ -224,8 +268,11 @@
         <button class="nav-link" type="button" data-page="speakers"><i class="bi bi-mic"></i> Palestrantes</button>
         <button class="nav-link" type="button" data-page="schedule"><i class="bi bi-clock-history"></i> Programação</button>
         <button class="nav-link" type="button" data-page="reports"><i class="bi bi-bar-chart"></i> Relatórios</button>
+        <button class="nav-link" type="button" data-page="ads"><i class="bi bi-megaphone"></i> Anúncios</button>
       </nav>
       <div class="sidebar-bottom">
+        <!-- Abre a agenda pública: como o público vê os eventos -->
+        <button class="nav-link" type="button" data-agenda="open"><i class="bi bi-globe2"></i> Ver agenda pública</button>
         <button class="nav-link" type="button" data-page="settings"><i class="bi bi-gear"></i> Configurações</button>
         <div class="sidebar-user">
           <div id="sidebarAvatar" class="avatar">AD</div>
@@ -481,6 +528,79 @@
           </div>
         </section>
 
+        <!-- ========== ANÚNCIOS: templates para divulgar o evento ========== -->
+        <section id="page-ads" class="page">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">DIVULGAÇÃO</span>
+              <h1>Anúncios</h1>
+              <p>Escolha um modelo, personalize e divulgue seu evento.</p>
+            </div>
+          </div>
+
+          <div class="ads-layout">
+            <!-- Formulário do anúncio: cada mudança atualiza a prévia ao lado -->
+            <form id="adForm" class="panel ad-form">
+              <div class="field">
+                <label for="adEvent">Evento</label>
+                <select id="adEvent"></select>
+              </div>
+
+              <fieldset class="template-choice">
+                <legend>Modelo</legend>
+                <label class="template-option">
+                  <input type="radio" name="adTemplate" value="classico" checked>
+                  <span><i class="bi bi-square-fill"></i> Clássico</span>
+                </label>
+                <label class="template-option">
+                  <input type="radio" name="adTemplate" value="minimalista">
+                  <span><i class="bi bi-square"></i> Minimalista</span>
+                </label>
+                <label class="template-option">
+                  <input type="radio" name="adTemplate" value="imagem">
+                  <span><i class="bi bi-image"></i> Com imagem</span>
+                </label>
+              </fieldset>
+
+              <div class="field">
+                <label for="adHeadline">Chamada</label>
+                <input id="adHeadline" type="text" maxlength="40" value="Inscrições abertas!">
+              </div>
+              <div class="field">
+                <label for="adTitle">Título</label>
+                <input id="adTitle" type="text" maxlength="60">
+              </div>
+              <div class="field">
+                <label for="adText">Texto</label>
+                <textarea id="adText" maxlength="180"></textarea>
+              </div>
+              <div class="field">
+                <label for="adColor">Cor principal</label>
+                <input id="adColor" type="color" value="#6700cc">
+              </div>
+              <div class="field">
+                <label class="check-label" for="adShowQr">
+                  <input id="adShowQr" type="checkbox" checked>
+                  Mostrar QR Code com o link do evento
+                </label>
+              </div>
+
+              <div class="ad-actions">
+                <button id="adSave" class="btn btn-primary" type="submit"><i class="bi bi-floppy"></i> Salvar anúncio</button>
+                <button id="adPrint" class="btn btn-outline" type="button"><i class="bi bi-printer"></i> Imprimir / PDF</button>
+                <button id="adCopy" class="btn btn-outline" type="button"><i class="bi bi-clipboard"></i> Copiar texto</button>
+                <button id="adWhatsApp" class="btn btn-outline" type="button"><i class="bi bi-whatsapp"></i> WhatsApp</button>
+              </div>
+            </form>
+
+            <!-- Prévia do anúncio (é ela que vai para a impressão) -->
+            <div class="panel ad-preview-panel">
+              <p class="note">Prévia</p>
+              <div id="adPreview" class="ad-preview"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- ========== TELA 11 - CONFIGURAÇÕES ========== -->
         <section id="page-settings" class="page">
           <div class="page-heading">
@@ -586,7 +706,6 @@
           <label for="eventEndTime">Horário de término</label>
           <input id="eventEndTime" type="time" value="18:00" required>
         </div>
-        <small class="field-help full">O evento vira "Finalizado" automaticamente depois da data e do horário de término.</small>
 
         <!-- RF06: ao sair do campo CEP, o endereço é preenchido pela BrasilAPI -->
         <div class="field">
@@ -626,6 +745,28 @@
         <div class="field">
           <label for="eventPrice">Valor da inscrição (R$)</label>
           <input id="eventPrice" type="number" min="0" step="0.01" value="0">
+        </div>
+
+        <!-- Só para evento pago: link de pagamento criado no Mercado Pago, PagSeguro etc. -->
+        <div id="paymentLinkField" class="field full hidden">
+          <label for="eventPaymentLink">Link de pagamento (opcional)</label>
+          <input id="eventPaymentLink" type="url" placeholder="https://...">
+          <small class="field-help">O participante paga por este link. Depois, confirme o pagamento na tela Inscrições.</small>
+        </div>
+
+        <!-- Imagem do evento: aparece na agenda pública e na divulgação por e-mail -->
+        <div class="field full">
+          <label for="eventImage">Imagem do evento (link, opcional)</label>
+          <input id="eventImage" type="url" placeholder="https://... (ex.: imagem do Canva ou do Google Drive público)">
+          <small class="field-help">Sem imagem, a divulgação usa a logo do EventHub.</small>
+        </div>
+
+        <!-- Destaque na agenda pública: funciona como um anúncio interno -->
+        <div class="field full">
+          <label class="check-label" for="eventFeatured">
+            <input id="eventFeatured" type="checkbox">
+            Destacar este evento no topo da agenda pública (anúncio)
+          </label>
         </div>
         <div class="field full">
           <label for="eventDescription">Descrição</label>
@@ -833,6 +974,91 @@
     </div>
   </div>
 
+  <!-- Inscrição feita pelo próprio participante (agenda pública ou código de acesso) -->
+  <div id="modal-public-registration" class="modal-backdrop hidden">
+    <form id="publicRegistrationForm" class="modal" aria-labelledby="publicRegistrationTitle">
+      <div class="modal-header">
+        <h2 id="publicRegistrationTitle">Inscrição</h2>
+        <button class="icon-btn" type="button" data-close="modal-public-registration" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div id="publicEventInfo" class="public-event-info"></div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="pubName">Nome completo</label>
+          <input id="pubName" type="text" required>
+        </div>
+        <div class="field">
+          <label for="pubCpf">CPF</label>
+          <input id="pubCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required>
+        </div>
+        <div class="field">
+          <label for="pubPhone">Telefone</label>
+          <input id="pubPhone" type="tel" placeholder="(47) 99999-9999">
+        </div>
+        <div class="field full">
+          <label for="pubEmail">E-mail</label>
+          <input id="pubEmail" type="email" required>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" data-close="modal-public-registration">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Confirmar inscrição</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Resultado da inscrição: ingresso (gratuito) ou pagamento (pago) -->
+  <div id="modal-public-result" class="modal-backdrop hidden">
+    <div class="modal modal-small" role="dialog" aria-label="Resultado da inscrição">
+      <div id="publicResultContent" class="ticket"></div>
+      <div class="modal-actions no-print">
+        <button class="btn btn-outline" type="button" data-close="modal-public-result">Fechar</button>
+        <button id="publicResultPrint" class="btn btn-primary" type="button" data-print="modal-public-result"><i class="bi bi-printer"></i> Imprimir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Convidados de um evento privado -->
+  <div id="modal-guests" class="modal-backdrop hidden">
+    <div class="modal modal-wide" role="dialog" aria-labelledby="guestsTitle">
+      <div class="modal-header">
+        <h2 id="guestsTitle">Convidados</h2>
+        <button class="icon-btn" type="button" data-close="modal-guests" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <p>Cada convidado recebe um código. Só quem tem o código consegue se inscrever no evento privado.</p>
+      <p id="emailModeInfo" class="note"></p>
+      <form id="guestForm" class="inline-form guest-form">
+        <label for="guestName" class="sr-only">Nome do convidado</label>
+        <input id="guestName" type="text" placeholder="Nome do convidado" required>
+        <label for="guestEmail" class="sr-only">E-mail do convidado</label>
+        <input id="guestEmail" type="email" placeholder="E-mail do convidado" required>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-person-plus"></i> Adicionar</button>
+      </form>
+      <div class="guests-toolbar">
+        <button id="sendAllInvites" class="btn btn-outline" type="button"><i class="bi bi-send"></i> Enviar para todos que ainda não receberam</button>
+      </div>
+      <div class="table-wrap">
+        <table class="simple-table">
+          <thead>
+            <tr><th>Convidado</th><th>Código</th><th>Situação</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="guestsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pré-visualização da divulgação (o mesmo modelo que vai por e-mail) -->
+  <div id="modal-invite-preview" class="modal-backdrop hidden">
+    <div class="modal modal-wide" role="dialog" aria-label="Pré-visualização da divulgação">
+      <div class="modal-header">
+        <h2>Pré-visualização da divulgação</h2>
+        <button class="icon-btn" type="button" data-close="modal-invite-preview" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div id="invitePreview" class="invite-preview"></div>
+    </div>
+  </div>
+
   <!-- Área onde aparecem as mensagens de sucesso e erro (RF14) -->
   <div id="toastArea" class="toast-area" aria-live="polite"></div>
 
@@ -842,6 +1068,7 @@
 
   <!-- Nossos scripts -->
   <script src="js/config.js"></script>
+  <script src="js/email-config.js"></script>
   <script src="js/integrations.js"></script>
   <script src="js/app.js"></script>
 </body>
