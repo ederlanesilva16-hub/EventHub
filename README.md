@@ -24,10 +24,10 @@ O EventHub propõe centralizar essas tarefas: a pessoa organizadora entra no pai
 - Controle de capacidade, inscrições, cancelamentos e check-in.
 - Cadastro de palestrantes e programação de atividades.
 - Detalhes do evento com vagas, palestrantes e previsão do tempo salva.
-- Relatórios de ocupação, check-in e receita estimada, com exportação CSV.
+- Relatórios de ocupação, check-in e receita estimada.
 - Tema claro/escuro persistido no navegador.
 - Notificações de sucesso e erro nas operações.
-- Consulta de CEP pela BrasilAPI.
+- Endereço do evento preenchido automaticamente pelo CEP (BrasilAPI).
 
 ## Requisitos da atividade
 
@@ -37,7 +37,7 @@ O EventHub propõe centralizar essas tarefas: a pessoa organizadora entra no pai
 | Criar, editar e excluir eventos | Implementado |
 | Cadastro e pesquisa de participantes | Implementado; DataTables fornece pesquisa, ordenação e paginação |
 | Cadastro de palestrantes | Implementado |
-| Dashboard e relatórios | Implementados; relatório exportável em CSV |
+| Dashboard e relatórios | Implementados |
 | Modo claro/escuro persistente | Implementado com `localStorage` |
 | DataTables em eventos e participantes | Implementado |
 | Geocodificação com API Ninjas | Implementada; retorna coordenadas e dados do local |
@@ -45,14 +45,16 @@ O EventHub propõe centralizar essas tarefas: a pessoa organizadora entra no pai
 | Notificações de sucesso e erro | Implementadas |
 | Interface responsiva | Estilos adaptados para telas menores |
 | Persistência local | Dados guardados no `localStorage` |
-| Carregamento inferior a 3 segundos | Meta do trabalho; ainda não medida |
+| CEP preenche o endereço do evento | Implementado com BrasilAPI |
 
 ## Executar
 
 1. Clone ou baixe o repositório.
-2. Abra a pasta com um servidor estático, por exemplo, Live Server no VS Code, ou publique no GitHub Pages.
+2. Abra a pasta com um servidor estático, por exemplo, Live Server no VS Code.
 3. Acesse `index.html` pelo servidor.
 4. Entre com `admin@eventhub.com` e `123456`.
+
+Versão publicada: https://ederlanesilva16-hub.github.io/EventHub/
 
 Não é necessário instalar dependências. jQuery, DataTables, Bootstrap Icons e fontes são carregados por CDN, então é preciso ter conexão com a internet.
 
@@ -74,7 +76,7 @@ Login → Dashboard → Cadastrar evento → Associar palestrantes
 
 ## Tecnologias e estrutura
 
-HTML5, CSS3, JavaScript, DataTables, jQuery, Bootstrap Icons, API Ninjas, OpenWeatherMap e BrasilAPI.
+HTML5, CSS3 (Flexbox, Grid Layout, variáveis e media queries mobile first), JavaScript, jQuery (`$.ajax`), DataTables, Bootstrap Icons, API Ninjas, OpenWeatherMap e BrasilAPI.
 
 ```text
 .
@@ -82,8 +84,8 @@ HTML5, CSS3, JavaScript, DataTables, jQuery, Bootstrap Icons, API Ninjas, OpenWe
 ├── css/
 │   └── style.css
 ├── js/
-│   ├── app.js             # navegação, cadastros, dashboard e relatórios
-│   └── integrations.js    # chamadas às APIs
+│   ├── app.js             # login, tema, navegação, cadastros, dashboard e relatórios
+│   └── integrations.js    # chamadas às APIs com $.ajax
 ├── .gitignore
 └── README.md
 ```

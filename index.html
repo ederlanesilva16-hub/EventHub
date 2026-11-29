@@ -1,140 +1,616 @@
 <!doctype html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="EventHub - Sistema de gestão de eventos">
+  <meta name="description" content="EventHub - Sistema de gestão de eventos corporativos">
   <title>EventHub | Gestão de eventos</title>
+
+  <!-- Fonte, ícones e estilo do DataTables (carregados por CDN) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css">
+
+  <!-- Nosso CSS vem por último para poder ajustar o visual do DataTables -->
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+
+  <!-- ============================================================
+       TELA 1 - LOGIN
+       ============================================================ -->
   <section id="loginScreen" class="login-screen">
     <div class="login-art">
-      <div class="brand brand-light"><span class="brand-mark"><i class="bi bi-calendar-event"></i></span><span>Event<span>Hub</span></span></div>
+      <div class="brand brand-light">
+        <span class="brand-mark"><i class="bi bi-calendar-event"></i></span>
+        <span>Event<span>Hub</span></span>
+      </div>
       <div class="login-art-copy">
         <span class="eyebrow">ORGANIZE. GERENCIE. ACONTEÇA.</span>
         <h1>Seus eventos,<br>em um só lugar.</h1>
-        <p>Uma forma mais simples de planejar experiências memoráveis.</p>
+        <p>Uma forma mais simples de planejar e acompanhar eventos corporativos.</p>
       </div>
-      <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-      <div class="floating-card"><i class="bi bi-ticket-perforated"></i><div><strong>Inscrições organizadas</strong><small>Controle em tempo real</small></div></div>
     </div>
+
     <div class="login-panel">
       <form id="loginForm" class="login-form">
-        <div class="brand login-brand"><span class="brand-mark"><i class="bi bi-calendar-event"></i></span><span>Event<span>Hub</span></span></div>
+        <div class="brand login-brand">
+          <span class="brand-mark"><i class="bi bi-calendar-event"></i></span>
+          <span>Event<span>Hub</span></span>
+        </div>
         <span class="eyebrow">BEM-VINDO DE VOLTA</span>
         <h2>Acesse sua conta</h2>
-        <p class="muted">Entre para gerenciar seus eventos.</p>
+        <p>Entre para gerenciar seus eventos.</p>
+
         <label for="loginEmail">E-mail</label>
-        <div class="input-icon"><i class="bi bi-envelope"></i><input id="loginEmail" type="email" value="admin@eventhub.com" required placeholder="seu@email.com"></div>
+        <div class="input-icon">
+          <i class="bi bi-envelope"></i>
+          <input id="loginEmail" type="email" placeholder="seu@email.com" autocomplete="username" required>
+        </div>
+
         <label for="loginPassword">Senha</label>
-        <div class="input-icon"><i class="bi bi-lock"></i><input id="loginPassword" type="password" value="123456" required minlength="4"><button class="toggle-password" type="button" aria-label="Mostrar senha"><i class="bi bi-eye"></i></button></div>
+        <div class="input-icon">
+          <i class="bi bi-lock"></i>
+          <input id="loginPassword" type="password" placeholder="Sua senha" autocomplete="current-password" required>
+          <!-- Botão que alterna entre mostrar e ocultar a senha (RF01) -->
+          <button id="togglePassword" class="toggle-password" type="button" aria-label="Mostrar senha">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+
         <button class="btn btn-primary btn-full" type="submit">Entrar <i class="bi bi-arrow-right"></i></button>
-        <div class="demo-hint"><i class="bi bi-info-circle"></i> Demonstração: admin@eventhub.com / 123456</div>
+        <p class="demo-hint"><i class="bi bi-info-circle"></i> Demonstração: admin@eventhub.com / 123456</p>
       </form>
     </div>
   </section>
 
+  <!-- ============================================================
+       ÁREA LOGADA (menu lateral + cabeçalho + conteúdo + rodapé)
+       ============================================================ -->
   <div id="appShell" class="app-shell hidden">
-    <aside class="sidebar" id="sidebar">
-      <div class="brand sidebar-brand"><span class="brand-mark"><i class="bi bi-calendar-event"></i></span><span>Event<span>Hub</span></span></div>
-      <div class="workspace-label">MENU PRINCIPAL</div>
-      <nav class="nav-menu">
-        <button class="nav-link active" data-page="dashboard"><i class="bi bi-grid-1x2"></i> Visão geral</button>
-        <button class="nav-link" data-page="events"><i class="bi bi-calendar3"></i> Eventos</button>
-        <button class="nav-link" data-page="participants"><i class="bi bi-people"></i> Participantes</button>
-        <button class="nav-link" data-page="registrations"><i class="bi bi-ticket-perforated"></i> Inscrições</button>
-        <button class="nav-link" data-page="speakers"><i class="bi bi-mic"></i> Palestrantes</button>
-        <button class="nav-link" data-page="schedule"><i class="bi bi-clock-history"></i> Programação</button>
-        <button class="nav-link" data-page="reports"><i class="bi bi-bar-chart"></i> Relatórios</button>
+
+    <!-- Menu lateral -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand sidebar-brand">
+        <span class="brand-mark"><i class="bi bi-calendar-event"></i></span>
+        <span>Event<span>Hub</span></span>
+      </div>
+      <p class="menu-label">MENU PRINCIPAL</p>
+      <nav class="nav-menu" aria-label="Menu principal">
+        <button class="nav-link active" type="button" data-page="dashboard"><i class="bi bi-grid-1x2"></i> Visão geral</button>
+        <button class="nav-link" type="button" data-page="events"><i class="bi bi-calendar3"></i> Eventos</button>
+        <button class="nav-link" type="button" data-page="participants"><i class="bi bi-people"></i> Participantes</button>
+        <button class="nav-link" type="button" data-page="registrations"><i class="bi bi-ticket-perforated"></i> Inscrições</button>
+        <button class="nav-link" type="button" data-page="speakers"><i class="bi bi-mic"></i> Palestrantes</button>
+        <button class="nav-link" type="button" data-page="schedule"><i class="bi bi-clock-history"></i> Programação</button>
+        <button class="nav-link" type="button" data-page="reports"><i class="bi bi-bar-chart"></i> Relatórios</button>
       </nav>
       <div class="sidebar-bottom">
-        <button class="nav-link" data-page="settings"><i class="bi bi-gear"></i> Configurações</button>
-        <div class="sidebar-user"><div class="avatar">AD</div><div><strong>Administrador</strong><small>admin@eventhub.com</small></div><button id="logoutBtn" title="Sair"><i class="bi bi-box-arrow-right"></i></button></div>
+        <button class="nav-link" type="button" data-page="settings"><i class="bi bi-gear"></i> Configurações</button>
+        <div class="sidebar-user">
+          <div class="avatar">AD</div>
+          <div>
+            <strong>Administrador</strong>
+            <small>admin@eventhub.com</small>
+          </div>
+          <button id="logoutBtn" class="logout-btn" type="button" aria-label="Sair do sistema"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
       </div>
     </aside>
 
     <main class="main-area">
+      <!-- Cabeçalho -->
       <header class="topbar">
-        <button id="mobileMenu" class="icon-btn mobile-menu" aria-label="Abrir menu"><i class="bi bi-list"></i></button>
-        <div class="breadcrumb">Workspace <i class="bi bi-chevron-right"></i> <strong id="pageCrumb">Visão geral</strong></div>
-        <div class="topbar-actions"><span class="today-label" id="todayLabel"></span><button id="themeToggle" class="icon-btn" title="Alternar tema"><i class="bi bi-moon-stars"></i></button><div class="avatar avatar-top">AD</div></div>
+        <button id="mobileMenuBtn" class="icon-btn mobile-menu" type="button" aria-label="Abrir menu"><i class="bi bi-list"></i></button>
+        <p class="breadcrumb">Workspace <i class="bi bi-chevron-right"></i> <strong id="pageTitle">Visão geral</strong></p>
+        <div class="topbar-actions">
+          <span id="todayLabel" class="today-label"></span>
+          <!-- Botão do Dark Mode (RF02) -->
+          <button id="themeToggle" class="icon-btn" type="button" aria-label="Alternar tema claro/escuro"><i class="bi bi-moon-stars"></i></button>
+          <div class="avatar">AD</div>
+        </div>
       </header>
 
       <div class="content">
+
+        <!-- ========== TELA 2 - VISÃO GERAL (DASHBOARD) ========== -->
         <section id="page-dashboard" class="page active">
-          <div class="page-heading"><div><span class="eyebrow">PAINEL DE CONTROLE</span><h1>Visão geral</h1><p>Acompanhe o desempenho dos seus eventos.</p></div><button class="btn btn-primary" data-action="new-event"><i class="bi bi-plus-lg"></i> Criar evento</button></div>
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">PAINEL DE CONTROLE</span>
+              <h1>Visão geral</h1>
+              <p>Acompanhe o desempenho dos seus eventos.</p>
+            </div>
+            <button class="btn btn-primary" type="button" data-open="event"><i class="bi bi-plus-lg"></i> Criar evento</button>
+          </div>
+
           <div class="stats-grid">
-            <article class="stat-card"><div class="stat-top"><span>Eventos cadastrados</span><span class="stat-icon purple"><i class="bi bi-calendar-event"></i></span></div><strong id="statEvents">0</strong><small class="positive"><i class="bi bi-arrow-up-right"></i> Seus eventos na plataforma</small></article>
-            <article class="stat-card"><div class="stat-top"><span>Participantes</span><span class="stat-icon blue"><i class="bi bi-people"></i></span></div><strong id="statParticipants">0</strong><small class="positive">Pessoas cadastradas</small></article>
-            <article class="stat-card"><div class="stat-top"><span>Inscrições confirmadas</span><span class="stat-icon green"><i class="bi bi-ticket-perforated"></i></span></div><strong id="statRegistrations">0</strong><small class="positive">Inscrições ativas</small></article>
-            <article class="stat-card"><div class="stat-top"><span>Arrecadação prevista</span><span class="stat-icon orange"><i class="bi bi-currency-dollar"></i></span></div><strong id="statRevenue">R$ 0</strong><small class="positive">Com base nas inscrições</small></article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Eventos cadastrados</span><span class="stat-icon"><i class="bi bi-calendar-event"></i></span></div>
+              <strong id="statEvents">0</strong>
+              <small>Seus eventos na plataforma</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Participantes</span><span class="stat-icon"><i class="bi bi-people"></i></span></div>
+              <strong id="statParticipants">0</strong>
+              <small>Pessoas cadastradas</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Inscrições ativas</span><span class="stat-icon"><i class="bi bi-ticket-perforated"></i></span></div>
+              <strong id="statRegistrations">0</strong>
+              <small>Confirmadas e pendentes</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Arrecadação prevista</span><span class="stat-icon"><i class="bi bi-currency-dollar"></i></span></div>
+              <strong id="statRevenue">R$ 0,00</strong>
+              <small>Com base nas inscrições</small>
+            </article>
           </div>
+
           <div class="dashboard-grid">
-            <article class="panel chart-panel"><div class="panel-heading"><div><h3>Visão de inscrições</h3><p>Distribuição de inscrições por evento</p></div><span class="soft-tag">Geral</span></div><div id="registrationChart" class="bar-chart"></div></article>
-            <article class="panel"><div class="panel-heading"><div><h3>Próximos eventos</h3><p>Fique de olho na agenda</p></div><button class="text-btn" data-page="events">Ver todos</button></div><div id="upcomingList" class="upcoming-list"></div></article>
+            <article class="panel">
+              <div class="panel-heading">
+                <div><h3>Inscrições por evento</h3><p>Quantidade de inscrições ativas</p></div>
+              </div>
+              <div id="registrationChart" class="bar-chart"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-heading">
+                <div><h3>Próximos eventos</h3><p>Fique de olho na agenda</p></div>
+                <button class="text-btn" type="button" data-page="events">Ver todos</button>
+              </div>
+              <div id="upcomingList" class="upcoming-list"></div>
+            </article>
           </div>
-          <article class="panel"><div class="panel-heading"><div><h3>Atividade recente</h3><p>Últimos eventos cadastrados</p></div><button class="text-btn" data-page="events">Gerenciar eventos</button></div><div class="table-wrap"><table class="simple-table"><thead><tr><th>Evento</th><th>Data</th><th>Local</th><th>Status</th></tr></thead><tbody id="recentEvents"></tbody></table></div></article>
         </section>
 
+        <!-- ========== TELA 3 - EVENTOS ========== -->
         <section id="page-events" class="page">
-          <div class="page-heading"><div><span class="eyebrow">GERENCIAMENTO</span><h1>Eventos</h1><p>Crie, edite e acompanhe seus eventos.</p></div><button class="btn btn-primary" data-action="new-event"><i class="bi bi-plus-lg"></i> Novo evento</button></div>
-          <div class="filter-row"><div class="search-box"><i class="bi bi-search"></i><input id="eventSearch" placeholder="Buscar evento..."></div><select id="eventStatusFilter"><option value="">Todos os status</option><option>Publicado</option><option>Rascunho</option><option>Finalizado</option></select></div>
-          <div class="panel table-panel"><div class="table-wrap"><table id="eventsTable" class="display"><thead><tr><th>Evento</th><th>Data</th><th>Local</th><th>Status</th><th>Inscritos / vagas</th><th>Ações</th></tr></thead><tbody id="eventsBody"></tbody></table></div></div>
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">GERENCIAMENTO</span>
+              <h1>Eventos</h1>
+              <p>Crie, edite e acompanhe seus eventos.</p>
+            </div>
+            <button class="btn btn-primary" type="button" data-open="event"><i class="bi bi-plus-lg"></i> Novo evento</button>
+          </div>
+
+          <div class="filter-row">
+            <label for="eventStatusFilter">Filtrar por status</label>
+            <select id="eventStatusFilter">
+              <option value="">Todos os status</option>
+              <option>Publicado</option>
+              <option>Rascunho</option>
+              <option>Finalizado</option>
+            </select>
+          </div>
+
+          <div class="panel">
+            <div class="table-wrap">
+              <!-- Tabela com DataTables (RF05): busca, ordenação e paginação -->
+              <table id="eventsTable" class="display">
+                <thead>
+                  <tr><th>Evento</th><th>Data</th><th>Local</th><th>Status</th><th>Inscritos / vagas</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="eventsBody"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
+        <!-- ========== TELA 6 - PARTICIPANTES ========== -->
         <section id="page-participants" class="page">
-          <div class="page-heading"><div><span class="eyebrow">BASE DE CONTATOS</span><h1>Participantes</h1><p>Consulte e gerencie as pessoas cadastradas.</p></div><button class="btn btn-primary" data-action="new-participant"><i class="bi bi-plus-lg"></i> Novo participante</button></div>
-          <div class="panel table-panel"><div class="panel-heading"><div><h3>Todos os participantes</h3><p>Lista com pesquisa, ordenação e paginação.</p></div></div><div class="table-wrap"><table id="participantsTable" class="display"><thead><tr><th>Participante</th><th>CPF</th><th>E-mail</th><th>Telefone</th><th>Evento</th><th>Status</th><th>Ações</th></tr></thead><tbody id="participantsBody"></tbody></table></div></div>
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">BASE DE CONTATOS</span>
+              <h1>Participantes</h1>
+              <p>Consulte e gerencie as pessoas cadastradas.</p>
+            </div>
+            <button class="btn btn-primary" type="button" data-open="participant"><i class="bi bi-plus-lg"></i> Novo participante</button>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table id="participantsTable" class="display">
+                <thead>
+                  <tr><th>Participante</th><th>CPF</th><th>E-mail</th><th>Telefone</th><th>Evento</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="participantsBody"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
+        <!-- ========== TELA 7 - INSCRIÇÕES ========== -->
         <section id="page-registrations" class="page">
-          <div class="page-heading"><div><span class="eyebrow">CONTROLE DE ACESSO</span><h1>Inscrições</h1><p>Gerencie inscrições e confirme a presença no evento.</p></div><button class="btn btn-primary" data-action="new-registration"><i class="bi bi-plus-lg"></i> Nova inscrição</button></div>
-          <div class="stats-grid compact-stats"><article class="stat-card"><span>Total de inscrições</span><strong id="regTotal">0</strong></article><article class="stat-card"><span>Presentes</span><strong id="regPresent">0</strong></article><article class="stat-card"><span>Pendentes</span><strong id="regPending">0</strong></article></div>
-          <div class="panel table-panel"><div class="table-wrap"><table class="simple-table"><thead><tr><th>Participante</th><th>Evento</th><th>Data da inscrição</th><th>Status</th><th>Check-in</th><th>Ações</th></tr></thead><tbody id="registrationsBody"></tbody></table></div></div>
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">CONTROLE DE ACESSO</span>
+              <h1>Inscrições</h1>
+              <p>Gerencie inscrições e confirme a presença no evento.</p>
+            </div>
+            <button class="btn btn-primary" type="button" data-open="registration"><i class="bi bi-plus-lg"></i> Nova inscrição</button>
+          </div>
+          <div class="stats-grid stats-grid-3">
+            <article class="stat-card"><span>Inscrições ativas</span><strong id="regTotal">0</strong></article>
+            <article class="stat-card"><span>Presentes (check-in)</span><strong id="regPresent">0</strong></article>
+            <article class="stat-card"><span>Aguardando check-in</span><strong id="regPending">0</strong></article>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table class="simple-table">
+                <thead>
+                  <tr><th>Participante</th><th>Evento</th><th>Data da inscrição</th><th>Status</th><th>Check-in</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="registrationsBody"></tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
+        <!-- ========== TELA 8 - PALESTRANTES ========== -->
         <section id="page-speakers" class="page">
-          <div class="page-heading"><div><span class="eyebrow">CONVIDADOS</span><h1>Palestrantes</h1><p>Organize os convidados e suas apresentações.</p></div><button class="btn btn-primary" data-action="new-speaker"><i class="bi bi-plus-lg"></i> Novo palestrante</button></div>
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">CONVIDADOS</span>
+              <h1>Palestrantes</h1>
+              <p>Organize os convidados e suas apresentações.</p>
+            </div>
+            <button class="btn btn-primary" type="button" data-open="speaker"><i class="bi bi-plus-lg"></i> Novo palestrante</button>
+          </div>
           <div id="speakersGrid" class="speakers-grid"></div>
         </section>
 
+        <!-- ========== TELA 9 - PROGRAMAÇÃO ========== -->
         <section id="page-schedule" class="page">
-          <div class="page-heading"><div><span class="eyebrow">AGENDA</span><h1>Programação</h1><p>Planeje horários, atividades e palestras.</p></div><button class="btn btn-primary" data-action="new-session"><i class="bi bi-plus-lg"></i> Adicionar atividade</button></div>
-          <div class="panel"><div class="panel-heading"><div><h3>Agenda de atividades</h3><p>Programação cadastrada nos eventos.</p></div></div><div id="scheduleList" class="schedule-list"></div></div>
-        </section>
-
-        <section id="page-reports" class="page">
-          <div class="page-heading"><div><span class="eyebrow">DESEMPENHO</span><h1>Relatórios</h1><p>Indicadores para acompanhar os resultados.</p></div><button id="exportReport" class="btn btn-outline"><i class="bi bi-download"></i> Exportar CSV</button></div>
-          <div class="stats-grid"><article class="stat-card"><span>Taxa de ocupação média</span><strong id="occupancyRate">0%</strong><small>Inscrições / capacidade</small></article><article class="stat-card"><span>Check-ins realizados</span><strong id="checkinCount">0</strong><small>Participantes presentes</small></article><article class="stat-card"><span>Eventos publicados</span><strong id="publishedCount">0</strong><small>Disponíveis para inscrição</small></article><article class="stat-card"><span>Receita estimada</span><strong id="reportRevenue">R$ 0</strong><small>Inscrições confirmadas</small></article></div>
-          <div class="panel"><div class="panel-heading"><div><h3>Resumo por evento</h3><p>Capacidade e inscrições de cada evento.</p></div></div><div class="table-wrap"><table class="simple-table"><thead><tr><th>Evento</th><th>Capacidade</th><th>Inscritos</th><th>Ocupação</th><th>Receita</th></tr></thead><tbody id="reportBody"></tbody></table></div></div>
-        </section>
-
-        <section id="page-settings" class="page">
-          <div class="page-heading"><div><span class="eyebrow">PREFERÊNCIAS</span><h1>Configurações</h1><p>Personalize sua experiência no EventHub.</p></div></div>
-          <div class="settings-grid">
-            <article class="panel settings-card"><span class="settings-icon"><i class="bi bi-palette"></i></span><div><h3>Aparência</h3><p>Escolha entre o tema claro e o tema escuro. Sua preferência fica salva neste navegador.</p></div><label class="switch"><input id="settingsTheme" type="checkbox"><span></span></label></article>
-            <article class="panel settings-card"><span class="settings-icon"><i class="bi bi-person-circle"></i></span><div><h3>Perfil do organizador</h3><p>Administrador EventHub<br>admin@eventhub.com</p></div><span class="soft-tag">Administrador</span></article>
-            <article class="panel settings-card api-settings"><span class="settings-icon"><i class="bi bi-globe"></i></span><div><h3>Integração API Ninjas</h3><p>Informe sua chave para habilitar a consulta de geocodificação de cidades no cadastro de eventos.</p><div class="api-key-row"><input id="ninjasKey" type="password" placeholder="Insira sua API Key"><button id="saveApiKey" class="btn btn-outline">Salvar chave</button></div><small class="muted">A chave é armazenada apenas no localStorage deste navegador para fins de demonstração.</small></div></article>
-            <article class="panel settings-card api-settings"><span class="settings-icon"><i class="bi bi-cloud-sun"></i></span><div><h3>Integração OpenWeatherMap</h3><p>Informe sua chave para consultar a previsão do tempo no cadastro e nos detalhes dos eventos (previsão disponível para os próximos 5 dias).</p><div class="api-key-row"><input id="weatherKey" type="password" placeholder="Insira sua API Key OpenWeatherMap"><button id="saveWeatherKey" class="btn btn-outline">Salvar chave</button></div><small class="muted">A chave fica no localStorage deste navegador para demonstração acadêmica.</small></div></article>
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">AGENDA</span>
+              <h1>Programação</h1>
+              <p>Planeje horários, atividades e palestras.</p>
+            </div>
+            <button class="btn btn-primary" type="button" data-open="session"><i class="bi bi-plus-lg"></i> Nova atividade</button>
           </div>
-          <div class="panel api-test"><div><h3>Consultar endereço por CEP</h3><p>Teste a integração com a BrasilAPI (API pública).</p></div><div class="api-key-row"><input id="cepInput" inputmode="numeric" maxlength="9" placeholder="Digite um CEP, ex.: 89010-000"><button id="cepSearch" class="btn btn-primary">Consultar CEP</button></div><div id="cepResult" class="api-result"></div></div>
+          <div class="panel">
+            <div id="scheduleList" class="schedule-list"></div>
+          </div>
+        </section>
+
+        <!-- ========== TELA 10 - RELATÓRIOS ========== -->
+        <section id="page-reports" class="page">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">DESEMPENHO</span>
+              <h1>Relatórios</h1>
+              <p>Indicadores para acompanhar os resultados.</p>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <article class="stat-card"><span>Ocupação média</span><strong id="occupancyRate">0%</strong><small>Inscrições / capacidade</small></article>
+            <article class="stat-card"><span>Check-ins realizados</span><strong id="checkinCount">0</strong><small>Participantes presentes</small></article>
+            <article class="stat-card"><span>Eventos publicados</span><strong id="publishedCount">0</strong><small>Abertos para inscrição</small></article>
+            <article class="stat-card"><span>Receita estimada</span><strong id="reportRevenue">R$ 0,00</strong><small>Inscrições ativas</small></article>
+          </div>
+          <div class="panel">
+            <div class="panel-heading">
+              <div><h3>Resumo por evento</h3><p>Capacidade e inscrições de cada evento.</p></div>
+            </div>
+            <div class="table-wrap">
+              <table class="simple-table">
+                <thead>
+                  <tr><th>Evento</th><th>Capacidade</th><th>Inscritos</th><th>Ocupação</th><th>Receita</th></tr>
+                </thead>
+                <tbody id="reportBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== TELA 11 - CONFIGURAÇÕES ========== -->
+        <section id="page-settings" class="page">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">PREFERÊNCIAS</span>
+              <h1>Configurações</h1>
+              <p>Personalize sua experiência no EventHub.</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <article class="panel settings-card">
+              <span class="settings-icon"><i class="bi bi-palette"></i></span>
+              <div>
+                <h3>Aparência</h3>
+                <p>Ative o tema escuro. A escolha fica salva neste navegador.</p>
+              </div>
+              <label class="switch" for="settingsTheme">
+                <input id="settingsTheme" type="checkbox">
+                <span class="switch-slider"></span>
+                <span class="sr-only">Tema escuro</span>
+              </label>
+            </article>
+
+            <article class="panel settings-card">
+              <span class="settings-icon"><i class="bi bi-globe"></i></span>
+              <div>
+                <h3>Chave da API Ninjas</h3>
+                <p>Usada para buscar a localização da cidade do evento.</p>
+                <div class="inline-form">
+                  <label for="ninjasKey" class="sr-only">Chave da API Ninjas</label>
+                  <input id="ninjasKey" type="password" placeholder="Cole sua chave aqui">
+                  <button id="saveNinjasKey" class="btn btn-outline" type="button">Salvar chave</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel settings-card">
+              <span class="settings-icon"><i class="bi bi-cloud-sun"></i></span>
+              <div>
+                <h3>Chave da OpenWeatherMap</h3>
+                <p>Usada para mostrar a previsão do tempo (próximos 5 dias).</p>
+                <div class="inline-form">
+                  <label for="weatherKey" class="sr-only">Chave da OpenWeatherMap</label>
+                  <input id="weatherKey" type="password" placeholder="Cole sua chave aqui">
+                  <button id="saveWeatherKey" class="btn btn-outline" type="button">Salvar chave</button>
+                </div>
+              </div>
+            </article>
+          </div>
+          <p class="note">As chaves ficam salvas só neste navegador (localStorage), pois o projeto é um protótipo sem servidor.</p>
         </section>
       </div>
-      <footer class="footer"><span>© 2026 EventHub. Projeto acadêmico demonstrativo.</span><span>Feito para simplificar seus eventos <i class="bi bi-heart-fill"></i></span></footer>
+
+      <!-- Rodapé -->
+      <footer class="footer">
+        <span>© 2026 EventHub. Projeto acadêmico - SENAI/SC.</span>
+        <span>Feito para simplificar seus eventos.</span>
+      </footer>
     </main>
   </div>
 
-  <div id="modalBackdrop" class="modal-backdrop hidden"><div class="modal" role="dialog" aria-modal="true"><div class="modal-header"><div><span class="eyebrow">EVENTHUB</span><h2 id="modalTitle">Novo cadastro</h2></div><button id="closeModal" class="icon-btn"><i class="bi bi-x-lg"></i></button></div><form id="modalForm"><div id="modalFields" class="modal-fields"></div><div class="modal-actions"><button type="button" id="cancelModal" class="btn btn-outline">Cancelar</button><button type="submit" class="btn btn-primary">Salvar informações</button></div></form></div></div>
-  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+  <!-- ============================================================
+       JANELAS (MODAIS) DE CADASTRO
+       Cada formulário fica escrito aqui no HTML.
+       O JavaScript só abre, fecha e lê os campos.
+       ============================================================ -->
 
+  <!-- TELA 4 - Novo / editar evento -->
+  <div id="modal-event" class="modal-backdrop hidden">
+    <form id="eventForm" class="modal" aria-labelledby="eventFormTitle">
+      <div class="modal-header">
+        <h2 id="eventFormTitle">Novo evento</h2>
+        <button class="icon-btn" type="button" data-close="modal-event" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="eventName">Nome do evento</label>
+          <input id="eventName" type="text" required>
+        </div>
+        <div class="field">
+          <label for="eventCategory">Categoria</label>
+          <select id="eventCategory">
+            <option>Tecnologia</option>
+            <option>Design</option>
+            <option>Negócios</option>
+            <option>Educação</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="eventStatus">Status</label>
+          <select id="eventStatus">
+            <option>Publicado</option>
+            <option>Rascunho</option>
+            <option>Finalizado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="eventDate">Data</label>
+          <input id="eventDate" type="date" required>
+        </div>
+        <div class="field">
+          <label for="eventTime">Horário</label>
+          <input id="eventTime" type="time" value="09:00" required>
+        </div>
+
+        <!-- RF06: ao sair do campo CEP, o endereço é preenchido pela BrasilAPI -->
+        <div class="field">
+          <label for="eventCep">CEP</label>
+          <input id="eventCep" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000">
+          <small id="cepMessage" class="field-help">Digite o CEP para preencher o endereço.</small>
+        </div>
+        <div class="field">
+          <label for="eventLocation">Local / endereço</label>
+          <input id="eventLocation" type="text" required>
+        </div>
+        <div class="field">
+          <label for="eventCity">Cidade</label>
+          <input id="eventCity" type="text" placeholder="Ex.: Blumenau, SC" required>
+        </div>
+        <div class="field">
+          <label for="eventCapacity">Capacidade</label>
+          <input id="eventCapacity" type="number" min="1" value="100" required>
+        </div>
+        <div class="field">
+          <label for="eventPrice">Valor da inscrição (R$)</label>
+          <input id="eventPrice" type="number" min="0" step="0.01" value="0">
+        </div>
+        <div class="field full">
+          <label for="eventDescription">Descrição</label>
+          <textarea id="eventDescription"></textarea>
+        </div>
+
+        <!-- RF07 e RF08: API Ninjas (localização) + OpenWeatherMap (clima) -->
+        <div class="field full">
+          <button id="weatherBtn" class="btn btn-outline" type="button"><i class="bi bi-cloud-sun"></i> Consultar localização e clima</button>
+          <small id="weatherMessage" class="field-help">Preencha cidade e data. Configure as chaves em Configurações.</small>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" data-close="modal-event">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar evento</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- TELA 5 - Detalhes do evento -->
+  <div id="modal-details" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-labelledby="detailsTitle">
+      <div class="modal-header">
+        <h2 id="detailsTitle">Detalhes do evento</h2>
+        <button class="icon-btn" type="button" data-close="modal-details" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div id="detailsContent" class="details"></div>
+    </div>
+  </div>
+
+  <!-- Novo / editar participante -->
+  <div id="modal-participant" class="modal-backdrop hidden">
+    <form id="participantForm" class="modal" aria-labelledby="participantFormTitle">
+      <div class="modal-header">
+        <h2 id="participantFormTitle">Novo participante</h2>
+        <button class="icon-btn" type="button" data-close="modal-participant" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="participantName">Nome completo</label>
+          <input id="participantName" type="text" required>
+        </div>
+        <div class="field">
+          <label for="participantCpf">CPF</label>
+          <input id="participantCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required>
+        </div>
+        <div class="field">
+          <label for="participantPhone">Telefone</label>
+          <input id="participantPhone" type="tel" placeholder="(47) 99999-9999">
+        </div>
+        <div class="field full">
+          <label for="participantEmail">E-mail</label>
+          <input id="participantEmail" type="email" required>
+        </div>
+        <div class="field full">
+          <label for="participantEvent">Evento</label>
+          <select id="participantEvent" required></select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" data-close="modal-participant">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar participante</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Nova inscrição -->
+  <div id="modal-registration" class="modal-backdrop hidden">
+    <form id="registrationForm" class="modal" aria-labelledby="registrationFormTitle">
+      <div class="modal-header">
+        <h2 id="registrationFormTitle">Nova inscrição</h2>
+        <button class="icon-btn" type="button" data-close="modal-registration" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="registrationParticipant">Participante</label>
+          <select id="registrationParticipant" required></select>
+        </div>
+        <div class="field full">
+          <label for="registrationEvent">Evento</label>
+          <select id="registrationEvent" required></select>
+        </div>
+        <div class="field full">
+          <label for="registrationStatus">Status</label>
+          <select id="registrationStatus">
+            <option>Confirmada</option>
+            <option>Pendente</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" data-close="modal-registration">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar inscrição</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Novo / editar palestrante -->
+  <div id="modal-speaker" class="modal-backdrop hidden">
+    <form id="speakerForm" class="modal" aria-labelledby="speakerFormTitle">
+      <div class="modal-header">
+        <h2 id="speakerFormTitle">Novo palestrante</h2>
+        <button class="icon-btn" type="button" data-close="modal-speaker" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="speakerName">Nome</label>
+          <input id="speakerName" type="text" required>
+        </div>
+        <div class="field full">
+          <label for="speakerRole">Especialidade / cargo</label>
+          <input id="speakerRole" type="text" required>
+        </div>
+        <div class="field full">
+          <label for="speakerEvent">Evento</label>
+          <select id="speakerEvent" required></select>
+        </div>
+        <div class="field full">
+          <label for="speakerBio">Biografia</label>
+          <textarea id="speakerBio"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" data-close="modal-speaker">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar palestrante</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Nova / editar atividade da programação -->
+  <div id="modal-session" class="modal-backdrop hidden">
+    <form id="sessionForm" class="modal" aria-labelledby="sessionFormTitle">
+      <div class="modal-header">
+        <h2 id="sessionFormTitle">Nova atividade</h2>
+        <button class="icon-btn" type="button" data-close="modal-session" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="sessionTitle">Título da atividade</label>
+          <input id="sessionTitle" type="text" required>
+        </div>
+        <div class="field">
+          <label for="sessionDate">Data</label>
+          <input id="sessionDate" type="date" required>
+        </div>
+        <div class="field">
+          <label for="sessionTime">Horário</label>
+          <input id="sessionTime" type="time" value="09:00" required>
+        </div>
+        <div class="field full">
+          <label for="sessionRoom">Sala / local</label>
+          <input id="sessionRoom" type="text">
+        </div>
+        <div class="field">
+          <label for="sessionEvent">Evento</label>
+          <select id="sessionEvent" required></select>
+        </div>
+        <div class="field">
+          <label for="sessionSpeaker">Palestrante</label>
+          <select id="sessionSpeaker"></select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" data-close="modal-session">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar atividade</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Área onde aparecem as mensagens de sucesso e erro (RF14) -->
+  <div id="toastArea" class="toast-area" aria-live="polite"></div>
+
+  <!-- Bibliotecas: jQuery primeiro, depois DataTables (que depende dele) -->
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+
+  <!-- Nossos scripts -->
   <script src="js/integrations.js"></script>
   <script src="js/app.js"></script>
 </body>
