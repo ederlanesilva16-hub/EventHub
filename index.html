@@ -549,7 +549,7 @@
           <label for="eventName">Nome do evento</label>
           <input id="eventName" type="text" required>
         </div>
-        <div class="field full">
+        <div class="field">
           <label for="eventCategory">Categoria</label>
           <select id="eventCategory">
             <option>Tecnologia</option>
@@ -559,8 +559,17 @@
             <option>Outro</option>
           </select>
         </div>
-        <div class="field full">
-          <label for="eventDate">Data</label>
+        <div class="field">
+          <label for="eventVisibility">Quem pode participar</label>
+          <select id="eventVisibility">
+            <option>Aberto ao público</option>
+            <option>Privado (só convidados)</option>
+          </select>
+        </div>
+
+        <!-- Início e término: o evento vira "Finalizado" quando o término passa -->
+        <div class="field">
+          <label for="eventDate">Data de início</label>
           <input id="eventDate" type="date" required>
           <!-- Alerta de feriado (BrasilAPI) -->
           <small id="holidayMessage" class="field-help holiday-message" aria-live="polite"></small>
@@ -570,10 +579,14 @@
           <input id="eventTime" type="time" value="09:00" required>
         </div>
         <div class="field">
+          <label for="eventEndDate">Data de término</label>
+          <input id="eventEndDate" type="date" required>
+        </div>
+        <div class="field">
           <label for="eventEndTime">Horário de término</label>
           <input id="eventEndTime" type="time" value="18:00" required>
-          <small class="field-help">O evento vira "Finalizado" depois deste horário.</small>
         </div>
+        <small class="field-help full">O evento vira "Finalizado" automaticamente depois da data e do horário de término.</small>
 
         <!-- RF06: ao sair do campo CEP, o endereço é preenchido pela BrasilAPI -->
         <div class="field">
@@ -582,8 +595,16 @@
           <small id="cepMessage" class="field-help">Digite o CEP para preencher o endereço.</small>
         </div>
         <div class="field">
-          <label for="eventLocation">Local / endereço</label>
+          <label for="eventLocation">Local / rua</label>
           <input id="eventLocation" type="text" required>
+        </div>
+        <div class="field">
+          <label for="eventNumber">Número</label>
+          <input id="eventNumber" type="text" placeholder="Ex.: 500 ou S/N">
+        </div>
+        <div class="field">
+          <label for="eventComplement">Complemento (opcional)</label>
+          <input id="eventComplement" type="text" placeholder="Ex.: Bloco A, Sala 2">
         </div>
         <div class="field">
           <label for="eventCity">Cidade</label>
@@ -592,6 +613,15 @@
         <div class="field">
           <label for="eventCapacity">Capacidade</label>
           <input id="eventCapacity" type="number" min="1" value="100" required>
+        </div>
+
+        <!-- Gratuito ou pago: no gratuito, o campo de valor fica bloqueado em R$ 0 -->
+        <div class="field">
+          <label for="eventTicketType">Ingresso</label>
+          <select id="eventTicketType">
+            <option>Gratuito</option>
+            <option>Pago</option>
+          </select>
         </div>
         <div class="field">
           <label for="eventPrice">Valor da inscrição (R$)</label>

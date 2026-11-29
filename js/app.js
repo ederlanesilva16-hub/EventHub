@@ -22,7 +22,7 @@
 /* ---------- 1. Dados de exemplo e armazenamento ---------- */
 
 // Nome da "gaveta" do localStorage onde guardamos todos os dados
-const STORAGE_KEY = "eventhub_db_v5";
+const STORAGE_KEY = "eventhub_db_v6";
 
 // Credenciais fixas do login de demonstração
 const DEMO_EMAIL = "admin@eventhub.com";
@@ -39,11 +39,11 @@ const DEMO_PASSWORD = "123456";
 function createSampleData() {
   return {
     events: [
-      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", endTime: "18:00", cep: "89010-000", location: "Centro de Inovação", city: "Blumenau, SC", latitude: -26.9194, longitude: -49.0661, capacity: 180, price: 49.9, status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: { description: "céu limpo", min: 18, max: 27, date: addDays(3) } },
-      { id: 2, name: "Design Experience", category: "Design", date: addDays(10), time: "14:00", endTime: "18:00", cep: "", location: "Centro de Convenções", city: "Florianópolis, SC", latitude: -27.5954, longitude: -48.548, capacity: 120, price: 35, status: "Publicado", description: "Criatividade e design de produtos.", weather: null },
-      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", endTime: "22:00", cep: "", location: "Auditório Municipal", city: "Itajaí, SC", latitude: -26.9078, longitude: -48.6619, capacity: 60, price: 0, status: "Publicado", description: "Workshop para novos empreendedores. Evento já realizado: aparece como Finalizado automaticamente.", weather: null },
-      { id: 4, name: "Workshop de UX na Prática", category: "Design", date: addDays(6), time: "18:30", endTime: "21:30", cep: "", location: "Sala de Treinamento 2", city: "Joinville, SC", latitude: -26.3045, longitude: -48.8487, capacity: 3, price: 20, status: "Publicado", description: "Turma pequena, com apenas 3 vagas: evento lotado e com lista de espera.", weather: null },
-      { id: 5, name: "Confraternização de Fim de Ano", category: "Outro", date: nextChristmas(), time: "20:00", endTime: "23:30", cep: "", location: "Salão de Eventos", city: "Blumenau, SC", capacity: 200, price: 0, status: "Rascunho", description: "Rascunho marcado no Natal (feriado) e ainda sem localização no mapa.", weather: null }
+      { id: 1, name: "Tech Summit 2026", category: "Tecnologia", date: addDays(3), time: "09:00", endDate: addDays(4), endTime: "18:00", cep: "89010-000", location: "Centro de Inovação", number: "500", complement: "Bloco A", city: "Blumenau, SC", latitude: -26.9194, longitude: -49.0661, capacity: 180, ticketType: "Pago", price: 49.9, visibility: "Aberto ao público", status: "Publicado", description: "Encontro sobre inovação e tecnologia.", weather: { description: "céu limpo", min: 18, max: 27, date: addDays(3) } },
+      { id: 2, name: "Design Experience", category: "Design", date: addDays(10), time: "14:00", endDate: addDays(10), endTime: "18:00", cep: "", location: "Centro de Convenções", number: "1200", complement: "", city: "Florianópolis, SC", latitude: -27.5954, longitude: -48.548, capacity: 120, ticketType: "Pago", price: 35, visibility: "Aberto ao público", status: "Publicado", description: "Criatividade e design de produtos.", weather: null },
+      { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", endDate: addDays(-5), endTime: "22:00", cep: "", location: "Auditório Municipal", number: "45", complement: "", city: "Itajaí, SC", latitude: -26.9078, longitude: -48.6619, capacity: 60, ticketType: "Gratuito", price: 0, visibility: "Aberto ao público", status: "Publicado", description: "Workshop para novos empreendedores. Evento já realizado: aparece como Finalizado automaticamente.", weather: null },
+      { id: 4, name: "Workshop de UX na Prática", category: "Design", date: addDays(6), time: "18:30", endDate: addDays(6), endTime: "21:30", cep: "", location: "Rua XV de Novembro", number: "88", complement: "Sala de Treinamento 2", city: "Joinville, SC", latitude: -26.3045, longitude: -48.8487, capacity: 3, ticketType: "Pago", price: 20, visibility: "Privado (só convidados)", status: "Publicado", description: "Turma pequena, com apenas 3 vagas: evento lotado e com lista de espera.", weather: null },
+      { id: 5, name: "Confraternização de Fim de Ano", category: "Outro", date: nextChristmas(), time: "20:00", endDate: nextChristmas(), endTime: "23:30", cep: "", location: "Salão de Eventos", number: "10", complement: "", city: "Blumenau, SC", capacity: 200, ticketType: "Gratuito", price: 0, visibility: "Privado (só convidados)", status: "Rascunho", description: "Rascunho marcado no Natal (feriado) e ainda sem localização no mapa.", weather: null }
     ],
     participants: [
       { id: 1, name: "Mariana Costa", cpf: "111.222.333-44", email: "mariana@email.com", phone: "(47) 99911-2233" },
@@ -230,10 +230,15 @@ function nowText() {
   return addDays(0) + " " + hours + ":" + minutes;
 }
 
-// Quando o evento termina, no mesmo formato: data + horário de término.
-// Eventos antigos sem horário de término acabam às 23:59.
+// Quando o evento termina, no mesmo formato: data de término + horário de término.
+// Eventos antigos sem esses campos terminam no dia de início, às 23:59.
 function eventEndText(event) {
-  return event.date + " " + (event.endTime || "23:59");
+  return (event.endDate || event.date) + " " + (event.endTime || "23:59");
+}
+
+// Quando o evento começa: data de início + horário de início
+function eventStartText(event) {
+  return event.date + " " + event.time;
 }
 
 // Verdadeiro se o evento já terminou (data e horário de término no passado).
@@ -253,9 +258,55 @@ function getEventStatus(event) {
   return event.status;
 }
 
+// Verdadeiro se o evento termina em outro dia (evento de mais de um dia)
+function isMultiDay(event) {
+  return event.endDate && event.endDate !== event.date;
+}
+
 // "09:00 às 18:00" (ou só "09:00" em eventos antigos sem término)
 function eventHours(event) {
   return event.endTime ? event.time + " às " + event.endTime : event.time;
+}
+
+// Período completo do evento:
+// mesmo dia      -> "02/12/2026, das 09:00 às 18:00"
+// mais de um dia -> "02/12/2026, 09:00 até 03/12/2026, 18:00"
+function eventPeriod(event) {
+  if (isMultiDay(event)) {
+    return formatDate(event.date) + ", " + event.time + " até " + formatDate(event.endDate) + ", " + event.endTime;
+  }
+  return formatDate(event.date) + ", das " + eventHours(event);
+}
+
+// Só as datas: "02/12/2026" ou "02/12/2026 a 03/12/2026"
+function eventDates(event) {
+  if (isMultiDay(event)) {
+    return formatDate(event.date) + " a " + formatDate(event.endDate);
+  }
+  return formatDate(event.date);
+}
+
+// Endereço com número e complemento: "Centro de Inovação, 500 - Bloco A"
+function eventAddress(event) {
+  let address = event.location;
+  if (event.number) address += ", " + event.number;
+  if (event.complement) address += " - " + event.complement;
+  return address;
+}
+
+// Evento pago? (eventos antigos sem o campo: pago se o valor for maior que zero)
+function isPaidEvent(event) {
+  if (event.ticketType) return event.ticketType === "Pago";
+  return Number(event.price) > 0;
+}
+
+// "Gratuito" ou "R$ 49,90"
+function priceText(event) {
+  return isPaidEvent(event) ? formatMoney(event.price) : "Gratuito";
+}
+
+function isPrivateEvent(event) {
+  return event.visibility === "Privado (só convidados)";
 }
 
 // Eventos abertos para inscrição: só os publicados.
@@ -981,9 +1032,10 @@ function renderEvents() {
   events.forEach(function (event) {
     rows +=
       "<tr>" +
-        "<td><strong>" + escapeHTML(event.name) + "</strong><br><small>" + escapeHTML(event.category) + "</small></td>" +
-        "<td>" + formatDate(event.date) + "<br><small>" + escapeHTML(eventHours(event)) + "</small></td>" +
-        "<td>" + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</td>" +
+        "<td><strong>" + escapeHTML(event.name) + "</strong><br><small>" + escapeHTML(event.category) + " · " + priceText(event) +
+          (isPrivateEvent(event) ? ' · <i class="bi bi-lock"></i> Privado' : "") + "</small></td>" +
+        "<td>" + eventDates(event) + "<br><small>" + escapeHTML(eventHours(event)) + "</small></td>" +
+        "<td>" + escapeHTML(eventAddress(event)) + "<br><small>" + escapeHTML(event.city) + "</small></td>" +
         '<td><span class="status ' + getStatusClass(getEventStatus(event)) + '">' + getEventStatus(event) + "</span></td>" +
         "<td>" + countEventRegistrations(event.id) + " / " + event.capacity + "</td>" +
         "<td>" +
@@ -1050,6 +1102,11 @@ function openEventForm(eventId) {
     document.getElementById("eventDate").value = event.date;
     document.getElementById("eventTime").value = event.time;
     document.getElementById("eventEndTime").value = event.endTime || "23:59";
+    document.getElementById("eventEndDate").value = event.endDate || event.date;
+    document.getElementById("eventNumber").value = event.number || "";
+    document.getElementById("eventComplement").value = event.complement || "";
+    document.getElementById("eventVisibility").value = event.visibility || "Aberto ao público";
+    document.getElementById("eventTicketType").value = isPaidEvent(event) ? "Pago" : "Gratuito";
     document.getElementById("eventCep").value = event.cep || "";
     document.getElementById("eventLocation").value = event.location;
     document.getElementById("eventCity").value = event.city;
@@ -1063,11 +1120,30 @@ function openEventForm(eventId) {
   } else {
     document.getElementById("eventFormTitle").textContent = "Novo evento";
     document.getElementById("eventDate").value = addDays(7);
+    document.getElementById("eventEndDate").value = addDays(7);
   }
 
+  updatePriceField();
   updateEventFormButtons();
 
   openModal("modal-event");
+}
+
+// Gratuito: valor bloqueado em zero. Pago: libera o campo de valor.
+function updatePriceField() {
+  const isPaid = document.getElementById("eventTicketType").value === "Pago";
+  const price = document.getElementById("eventPrice");
+  price.disabled = !isPaid;
+  if (!isPaid) price.value = 0;
+}
+
+// Ao mudar a data de início, se a de término ficou antes dela, acompanha
+function syncEndDate() {
+  const start = document.getElementById("eventDate").value;
+  const end = document.getElementById("eventEndDate");
+  if (end.value === "" || end.value < start) {
+    end.value = start;
+  }
 }
 
 // Mostra os botões certos conforme o status do evento aberto
@@ -1114,7 +1190,12 @@ function storeEvent(status) {
     status: status,
     date: document.getElementById("eventDate").value,
     time: document.getElementById("eventTime").value,
+    endDate: document.getElementById("eventEndDate").value,
     endTime: document.getElementById("eventEndTime").value,
+    number: document.getElementById("eventNumber").value.trim(),
+    complement: document.getElementById("eventComplement").value.trim(),
+    visibility: document.getElementById("eventVisibility").value,
+    ticketType: document.getElementById("eventTicketType").value,
     cep: document.getElementById("eventCep").value.trim(),
     location: document.getElementById("eventLocation").value.trim(),
     city: document.getElementById("eventCity").value.trim(),
@@ -1128,10 +1209,19 @@ function storeEvent(status) {
     return;
   }
 
-  // O término precisa ser depois do início
-  if (eventData.endTime <= eventData.time) {
-    showToast("O horário de término precisa ser depois do horário de início.", "error");
+  // O término (data + horário) precisa ser depois do início
+  if (eventEndText(eventData) <= eventStartText(eventData)) {
+    showToast("O término precisa ser depois do início (confira datas e horários).", "error");
     return;
+  }
+
+  // Evento pago precisa ter valor; evento gratuito fica com valor zero
+  if (eventData.ticketType === "Pago" && eventData.price <= 0) {
+    showToast("Informe o valor da inscrição do evento pago.", "error");
+    return;
+  }
+  if (eventData.ticketType === "Gratuito") {
+    eventData.price = 0;
   }
 
   // Para publicar, o evento não pode ter terminado (exceto ao editar um evento
@@ -1236,8 +1326,9 @@ function showEventDetails(eventId) {
   document.getElementById("detailsTitle").textContent = event.name;
   document.getElementById("detailsContent").innerHTML =
     "<p>" + escapeHTML(event.description || "Sem descrição.") + "</p>" +
-    "<p><strong>Data:</strong> " + formatDate(event.date) + ", das " + escapeHTML(eventHours(event)) + "</p>" +
-    "<p><strong>Local:</strong> " + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</p>" +
+    "<p><strong>Quando:</strong> " + escapeHTML(eventPeriod(event)) + "</p>" +
+    "<p><strong>Local:</strong> " + escapeHTML(eventAddress(event)) + ", " + escapeHTML(event.city) + "</p>" +
+    "<p><strong>Ingresso:</strong> " + priceText(event) + " · <strong>Participação:</strong> " + escapeHTML(event.visibility || "Aberto ao público") + "</p>" +
     "<p><strong>Vagas:</strong> " + countEventRegistrations(eventId) + " de " + event.capacity + " ocupadas</p>" +
     "<p><strong>Status:</strong> " + getEventStatus(event) + "</p>" +
     "<p><strong>Palestrantes:</strong> " + (speakers.length ? speakers.join(", ") : "a definir") + "</p>" +
@@ -1304,7 +1395,7 @@ function handleCepChange() {
       const street = address.street ? address.street + ", " : "";
       document.getElementById("eventLocation").value = street + (address.neighborhood || "");
       document.getElementById("eventCity").value = address.city + ", " + address.state;
-      message.textContent = "Endereço preenchido. Complete com o número e o nome do local.";
+      message.textContent = "Endereço preenchido. Complete com o número e o complemento.";
     },
     function (errorMessage) {
       message.textContent = errorMessage;
@@ -1738,7 +1829,8 @@ function showTicket(registrationId) {
   document.getElementById("ticketContent").innerHTML =
     '<p class="eyebrow">INGRESSO</p>' +
     "<h3>" + escapeHTML(event.name) + "</h3>" +
-    "<p>" + formatDate(event.date) + ", das " + escapeHTML(eventHours(event)) + " · " + escapeHTML(event.location) + ", " + escapeHTML(event.city) + "</p>" +
+    "<p>" + escapeHTML(eventPeriod(event)) + "</p>" +
+    "<p>" + escapeHTML(eventAddress(event)) + ", " + escapeHTML(event.city) + "</p>" +
     '<img class="ticket-qr" src="' + qrCodeUrl(code) + '" alt="QR Code do ingresso ' + code + '">' +
     '<p class="ticket-code">' + code + "</p>" +
     "<p><strong>" + escapeHTML(getParticipantName(registration.participantId)) + "</strong></p>" +
@@ -1794,8 +1886,9 @@ function showCertificate(registrationId) {
     "<h2>Certificado de participação</h2>" +
     "<p>Certificamos que</p>" +
     '<p class="certificate-name">' + escapeHTML(getParticipantName(registration.participantId)) + "</p>" +
-    "<p>participou do evento <strong>" + escapeHTML(event.name) + "</strong>, realizado em " +
-      formatDate(event.date) + ", em " + escapeHTML(event.city) + ".</p>" +
+    "<p>participou do evento <strong>" + escapeHTML(event.name) + "</strong>, realizado " +
+      (isMultiDay(event) ? "de " + formatDate(event.date) + " a " + formatDate(event.endDate) : "em " + formatDate(event.date)) +
+      ", em " + escapeHTML(event.city) + ".</p>" +
     '<p class="certificate-code">Código de validação: ' + ticketCode(registrationId) + "</p>" +
     '<div class="certificate-sign"><span></span><small>Organização do evento</small></div>';
 
@@ -2157,6 +2250,8 @@ function connectEvents() {
   // Eventos: filtro, CEP e clima
   document.getElementById("eventStatusFilter").addEventListener("change", renderEvents);
   document.getElementById("eventDate").addEventListener("change", handleDateChange);
+  document.getElementById("eventDate").addEventListener("change", syncEndDate);
+  document.getElementById("eventTicketType").addEventListener("change", updatePriceField);
   document.getElementById("saveDraftBtn").addEventListener("click", saveEventDraft);
   document.getElementById("checkinCodeForm").addEventListener("submit", handleCheckinByCode);
   document.querySelectorAll("[data-print]").forEach(function (button) {

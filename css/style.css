@@ -1597,7 +1597,8 @@ html.dark .switch-slider {
     grid-template-columns: 1fr 1fr; /* dois campos por linha */
   }
 
-  .field.full {
+  .field.full,
+  .field-help.full {
     grid-column: 1 / -1; /* ocupa as duas colunas */
   }
 
