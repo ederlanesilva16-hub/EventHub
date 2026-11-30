@@ -271,6 +271,8 @@
         <button class="nav-link" type="button" data-page="ads"><i class="bi bi-megaphone"></i> Anúncios</button>
       </nav>
       <div class="sidebar-bottom">
+        <!-- Reabre o tour de primeiro acesso -->
+        <button id="tourOpen" class="nav-link" type="button"><i class="bi bi-signpost-split"></i> Tour do sistema</button>
         <!-- Abre a agenda pública: como o público vê os eventos -->
         <button class="nav-link" type="button" data-agenda="open"><i class="bi bi-globe2"></i> Ver agenda pública</button>
         <button class="nav-link" type="button" data-page="settings"><i class="bi bi-gear"></i> Configurações</button>
@@ -292,6 +294,17 @@
         <p class="breadcrumb">Workspace <i class="bi bi-chevron-right"></i> <strong id="pageTitle">Visão geral</strong></p>
         <div class="topbar-actions">
           <span id="todayLabel" class="today-label"></span>
+          <!-- Notificações: avisos calculados a partir dos dados do sistema -->
+          <div class="notification-wrap">
+            <button id="notificationBtn" class="icon-btn" type="button" aria-label="Abrir notificações"><i class="bi bi-bell"></i><span id="notificationBadge" class="notification-badge hidden">0</span></button>
+            <div id="notificationPanel" class="notification-panel hidden">
+              <div class="notification-head">
+                <strong>Notificações</strong>
+                <button id="markAllRead" class="link-btn" type="button">Marcar todas como lidas</button>
+              </div>
+              <div id="notificationList"></div>
+            </div>
+          </div>
           <!-- Botão do Dark Mode (RF02) -->
           <button id="themeToggle" class="icon-btn" type="button" aria-label="Alternar tema claro/escuro"><i class="bi bi-moon-stars"></i></button>
           <div id="topbarAvatar" class="avatar">AD</div>
@@ -1093,6 +1106,25 @@
     </div>
   </div>
 
+  <!-- Tour de primeiro acesso: passo a passo do sistema -->
+  <div id="modal-tour" class="modal-backdrop hidden">
+    <div class="modal tour-modal" role="dialog" aria-labelledby="tourTitle">
+      <div class="modal-header">
+        <span class="eyebrow">PRIMEIRO ACESSO</span>
+        <button id="tourClose" class="icon-btn" type="button" aria-label="Fechar o tour"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div id="tourIcon" class="tour-icon"></div>
+      <h2 id="tourTitle"></h2>
+      <p id="tourText"></p>
+      <div id="tourDots" class="tour-dots"></div>
+      <div class="modal-actions">
+        <button id="tourSkip" class="btn btn-outline" type="button">Pular tour</button>
+        <button id="tourBack" class="btn btn-outline" type="button">Voltar</button>
+        <button id="tourNext" class="btn btn-primary" type="button">Próximo</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Área onde aparecem as mensagens de sucesso e erro (RF14) -->
   <div id="toastArea" class="toast-area" aria-live="polite"></div>
 
@@ -1106,5 +1138,6 @@
   <script src="js/integrations.js"></script>
   <script src="js/app.js"></script>
   <script src="js/ad-email.js"></script>
+  <script src="js/tour-notifications.js"></script>
 </body>
 </html>
