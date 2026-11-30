@@ -893,6 +893,14 @@ function showLoggedUser() {
   document.getElementById("sidebarUserEmail").textContent = user.email;
   document.getElementById("sidebarAvatar").textContent = initials;
   document.getElementById("topbarAvatar").textContent = initials;
+
+  // Saudação da Visão geral: primeiro nome e a data de hoje
+  document.getElementById("greetingName").textContent = words[0];
+  document.getElementById("dashboardDate").textContent = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long"
+  }).toUpperCase();
 }
 
 
