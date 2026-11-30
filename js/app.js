@@ -2557,6 +2557,44 @@ function checkAgendaLink() {
 }
 
 
+// Links de demonstração das telas, usados para gerar os wireframes no Figma.
+// Ex.: #tela-events abre a tela Eventos com o usuário de demonstração;
+// "-escuro" no fim abre no tema escuro (#tela-dashboard-escuro).
+// Telas extras: #tela-login, #tela-cadastro, #tela-novo-evento e #tela-tour.
+function checkScreenLink() {
+  const hash = window.location.hash;
+  if (!hash.startsWith("#tela-")) return false;
+
+  let name = hash.replace("#tela-", "");
+  const dark = name.endsWith("-escuro");
+  name = name.replace("-escuro", "");
+  applyTheme(dark);
+
+  // Telas antes do login
+  if (name === "login") return true;
+  if (name === "cadastro") {
+    showAuthView("signup");
+    return true;
+  }
+
+  // Telas da área logada: entra com o usuário de demonstração
+  localStorage.setItem("eventhub_logged", DEMO_EMAIL);
+  showApp();
+  if (name === "novo-evento") {
+    showPage("events");
+    openEventForm();
+  } else if (name === "tour") {
+    // o tour fica em js/tour-notifications.js: espera a página terminar de carregar
+    window.addEventListener("load", function () {
+      openTour();
+    });
+  } else if (PAGE_TITLES[name]) {
+    showPage(name);
+  }
+  return true;
+}
+
+
 /* ---------- Anúncios: templates para divulgar o evento ---------- */
 
 // Eventos que podem ser anunciados: publicados ou rascunhos (para preparar antes)
@@ -3112,6 +3150,9 @@ function start() {
     // versão anterior do sistema guardava só "true": consideramos o administrador
     localStorage.setItem("eventhub_logged", DEMO_EMAIL);
   }
+  // Link de demonstração de uma tela (#tela-...), usado nos wireframes
+  if (checkScreenLink()) return;
+
   // Link da agenda pública (#agenda ou #evento-ID) abre a agenda, mesmo sem login
   if (checkAgendaLink()) return;
 
