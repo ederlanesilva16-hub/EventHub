@@ -1030,10 +1030,12 @@ function renderRegistrationChart() {
   db.events.slice(0, 6).forEach(function (event) {
     const count = countEventRegistrations(event.id);
     const height = (count / biggest) * 100;
+    // Sem inscrições: a barra fica vazia (só o fundo cinza)
+    const fill = count > 0 ? '<div class="bar-fill" style="height:' + height + '%"></div>' : "";
     html +=
       '<div class="bar-item">' +
         "<b>" + count + "</b>" +
-        '<div class="bar-track"><div class="bar-fill" style="height:' + height + '%"></div></div>' +
+        '<div class="bar-track">' + fill + "</div>" +
         '<small title="' + escapeHTML(event.name) + '">' + escapeHTML(event.name) + "</small>" +
       "</div>";
   });
