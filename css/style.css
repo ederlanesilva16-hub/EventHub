@@ -15,18 +15,21 @@
 
 /* ---------- 1. Variáveis ---------- */
 :root {
-  --primary: #6700cc;        /* roxo principal da marca */
-  --primary-dark: #5200a3;   /* roxo do hover */
-  --primary-soft: #f1e6ff;   /* fundo roxo bem claro */
+  /* Paleta do protótipo no Figma */
+  --primary: #6536e8;        /* roxo principal da marca */
+  --primary-dark: #5228c9;   /* roxo do hover */
+  --primary-soft: #f1edff;   /* fundo roxo bem claro */
   --on-primary: #ffffff;     /* texto sobre o roxo */
-  --paging-hover: #6700cc;   /* fundo da paginação ao passar o mouse */
+  --paging-hover: #6536e8;   /* fundo da paginação ao passar o mouse */
+  --nav-active-text: #6536e8; /* texto do item ativo do menu */
+  --header-bg: rgba(255, 255, 255, 0.9); /* topo levemente transparente */
 
-  --bg: #f5f6fa;
+  --bg: #f7f7fa;
   --surface: #ffffff;
-  --surface-2: #f8f8fc;
-  --text: #202136;
-  --muted: #6b6d80;
-  --line: #e6e6ef;
+  --surface-2: #f2f1f6;
+  --text: #211d2d;
+  --muted: #787485;
+  --line: #e9e7ee;
 
   --green: #12825d;
   --green-soft: #e5f8f1;
@@ -37,9 +40,13 @@
   --blue: #1d5fd1;
   --blue-soft: #e6efff;
 
-  --radius: 12px;
-  --radius-small: 8px;
-  --shadow: 0 8px 28px rgba(31, 31, 64, 0.06);
+  /* Fontes: DM Sans no texto e Manrope nos títulos e números */
+  --font-text: "DM Sans", Arial, sans-serif;
+  --font-title: "Manrope", Arial, sans-serif;
+
+  --radius: 14px;
+  --radius-small: 10px;
+  --shadow: 0 3px 16px rgba(39, 27, 74, 0.024);
   --sidebar-width: 240px;
 }
 
@@ -53,7 +60,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "Inter", Arial, sans-serif;
+  font-family: var(--font-text);
   font-size: 14px;
 }
 
@@ -64,8 +71,11 @@ h3 {
 }
 
 h1 {
-  font-size: 23px;
   margin-top: 6px;
+  font-family: var(--font-title);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.9px;
 }
 
 h2 {
@@ -1678,7 +1688,7 @@ a.icon-action {
   aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 14px;
-  font-family: "Inter", Arial, sans-serif;
+  font-family: var(--font-text);
   /* imprime as cores de fundo (o navegador costuma ignorar fundos na impressão) */
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -1903,18 +1913,20 @@ table.dataTable > tbody > tr > td {
    A classe "dark" fica na tag <html> porque o DataTables também usa
    "html.dark" para ativar o tema escuro dele. */
 html.dark {
-  --primary: #a78bfa;
-  --primary-dark: #8b6cf0;
-  --primary-soft: #2e2550;
-  --on-primary: #1a1033;
-  --paging-hover: #5b3fc4;
+  --primary: #6536e8;
+  --primary-dark: #7a52f0;
+  --primary-soft: #2d2442;
+  --on-primary: #ffffff;
+  --paging-hover: #6536e8;
+  --nav-active-text: #bca4ff;
+  --header-bg: rgba(29, 26, 35, 0.92);
 
-  --bg: #151622;
-  --surface: #1e2030;
-  --surface-2: #292b3d;
-  --text: #f0f0f7;
-  --muted: #a7a9bd;
-  --line: #34364a;
+  --bg: #17151b;
+  --surface: #1d1a23;
+  --surface-2: #242129;
+  --text: #edeaf3;
+  --muted: #9a95a6;
+  --line: #312d38;
 
   --green: #5dd6a6;
   --green-soft: #173a30;
@@ -1925,7 +1937,7 @@ html.dark {
   --blue: #8ab4ff;
   --blue-soft: #1c2a45;
 
-  --shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+  --shadow: 0 3px 16px rgba(0, 0, 0, 0.2);
 }
 
 html.dark .switch-slider {
@@ -2238,5 +2250,73 @@ html.dark .switch-slider {
 @media (min-width: 960px) {
   .journey-list {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+
+/* ---------- 10. Acabamento no estilo do protótipo (Figma) ---------- */
+
+/* Títulos de painéis e números em Manrope */
+h2,
+h3,
+.stat-card strong {
+  font-family: var(--font-title);
+}
+
+.stat-card strong {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+/* Segunda parte da saudação, mais clara: "Bom ter você aqui." */
+.h1-soft {
+  color: var(--muted);
+}
+
+.stat-card,
+.panel {
+  padding: 21px;
+}
+
+.stat-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+/* Botão principal com sombra roxa suave */
+.btn-primary {
+  box-shadow: 0 7px 18px rgba(101, 54, 232, 0.17);
+}
+
+/* Topo levemente transparente, com desfoque do que passa por baixo */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--header-bg);
+  backdrop-filter: blur(10px);
+}
+
+.sidebar {
+  padding: 28px 18px 20px;
+}
+
+.nav-link {
+  font-size: 14px;
+}
+
+.nav-link.active {
+  color: var(--nav-active-text);
+}
+
+/* Barras do gráfico com degradê roxo */
+.bar-fill {
+  background: linear-gradient(180deg, #8b6cf5, var(--primary));
+}
+
+@media (min-width: 761px) {
+  .topbar {
+    padding: 0 38px;
   }
 }
