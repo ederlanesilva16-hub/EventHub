@@ -2320,3 +2320,19 @@ h3,
     padding: 0 38px;
   }
 }
+
+/* Celular: o menu fechado também fica invisível
+   (assim não aparece em capturas de tela nem para leitores de tela) */
+.sidebar {
+  visibility: hidden;
+}
+
+.sidebar.open {
+  visibility: visible;
+}
+
+@media (min-width: 761px) {
+  .sidebar {
+    visibility: visible;
+  }
+}
