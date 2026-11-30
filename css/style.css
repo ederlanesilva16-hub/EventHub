@@ -2371,7 +2371,7 @@ h3,
 }
 
 .login-art-copy {
-  margin-bottom: 0;
+  margin: auto 0; /* centraliza o texto na arte (sem logo) */
 }
 
 .login-art-copy h1 {
