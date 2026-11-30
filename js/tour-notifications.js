@@ -6,16 +6,16 @@
    ========================================================== */
 
 
-/* ---------- Tour de primeiro acesso ---------- */
+/* ---------- Tour de primeiro acesso: a jornada do sistema ---------- */
 
-// Passos do tour: cada um explica uma etapa e leva para a tela dela
+// Etapas da jornada de um evento: cada uma leva para a tela dela
 const TOUR_STEPS = [
-  { icon: "bi-stars", title: "Bem-vindo ao EventHub!", text: "Em poucos passos você vai conhecer o caminho de um evento: do planejamento ao certificado.", page: "dashboard" },
-  { icon: "bi-calendar-plus", title: "1. Planeje o evento", text: "Em Eventos, cadastre data, local (com CEP, mapa e clima), capacidade, ingresso e se o evento é aberto ou privado. Salve como rascunho ou publique.", page: "events" },
-  { icon: "bi-mic", title: "2. Monte o conteúdo", text: "Cadastre os palestrantes e organize as atividades na Programação.", page: "speakers" },
-  { icon: "bi-megaphone", title: "3. Divulgue", text: "Em Anúncios, monte a peça do evento e divulgue por WhatsApp, redes sociais ou e-mail. Evento privado: envie o código de acesso aos convidados.", page: "ads" },
-  { icon: "bi-ticket-perforated", title: "4. Receba inscrições", text: "Acompanhe confirmações, pagamentos pendentes e a lista de espera. No dia, faça o check-in pelo código do ingresso.", page: "registrations" },
-  { icon: "bi-bar-chart", title: "5. Acompanhe os resultados", text: "Veja presença e arrecadação nos Relatórios e emita os certificados. As notificações (sininho) avisam o que precisa de atenção.", page: "reports" }
+  { number: "01", icon: "bi-calendar-plus", tag: "Comece aqui", title: "Planeje o evento", text: "Cadastre data, local, capacidade, privacidade e informações de ingresso.", page: "events" },
+  { number: "02", icon: "bi-mic", tag: "Conteúdo", title: "Monte o conteúdo", text: "Adicione palestrantes e organize cada atividade na programação.", page: "speakers" },
+  { number: "03", icon: "bi-megaphone", tag: "Alcance", title: "Divulgue para o público", text: "Crie anúncios, compartilhe a agenda e envie a divulgação por e-mail.", page: "ads" },
+  { number: "04", icon: "bi-ticket-perforated", tag: "Conversão", title: "Receba inscrições", text: "Acompanhe confirmações, pagamentos e a ocupação em tempo real.", page: "registrations" },
+  { number: "05", icon: "bi-people", tag: "Relacionamento", title: "Acompanhe participantes", text: "Gerencie contatos, convidados, ingressos e presença.", page: "participants" },
+  { number: "06", icon: "bi-bar-chart", tag: "Resultados", title: "Analise os resultados", text: "Veja presença, arrecadação e certificados nos relatórios.", page: "reports" }
 ];
 
 let tourStep = 0;
@@ -39,24 +39,37 @@ function openTour() {
   openModal("modal-tour");
 }
 
+// Desenha a jornada inteira e destaca a etapa atual
 function renderTourStep() {
-  const step = TOUR_STEPS[tourStep];
-  document.getElementById("tourIcon").innerHTML = '<i class="bi ' + step.icon + '"></i>';
-  document.getElementById("tourTitle").textContent = step.title;
-  document.getElementById("tourText").textContent = step.text;
-
-  // Bolinhas que mostram em qual passo a pessoa está
-  let dots = "";
-  TOUR_STEPS.forEach(function (item, index) {
-    dots += '<span class="tour-dot' + (index === tourStep ? " active" : "") + '"></span>';
+  let cards = "";
+  TOUR_STEPS.forEach(function (step, index) {
+    cards +=
+      '<article class="journey-card' + (index === tourStep ? " active" : "") + '">' +
+        '<div class="journey-top">' +
+          '<span class="journey-icon"><i class="bi ' + step.icon + '"></i></span>' +
+          '<span class="journey-number">' + step.number + "</span>" +
+        "</div>" +
+        '<span class="journey-tag">' + step.tag + "</span>" +
+        "<h3>" + step.title + "</h3>" +
+        "<p>" + step.text + "</p>" +
+        '<button class="link-btn journey-go" type="button" data-step="' + index + '">Abrir ' + PAGE_TITLES[step.page] + ' <i class="bi bi-arrow-right"></i></button>' +
+      "</article>";
   });
-  document.getElementById("tourDots").innerHTML = dots;
+  document.getElementById("journeyList").innerHTML = cards;
+
+  // "Abrir ...": fecha o tour e vai direto para a tela da etapa
+  document.querySelectorAll(".journey-go").forEach(function (button) {
+    button.addEventListener("click", function () {
+      finishTour();
+      showPage(TOUR_STEPS[Number(button.dataset.step)].page);
+    });
+  });
 
   document.getElementById("tourBack").disabled = tourStep === 0;
-  document.getElementById("tourNext").textContent = tourStep === TOUR_STEPS.length - 1 ? "Concluir" : "Próximo";
+  document.getElementById("tourNext").textContent = tourStep === TOUR_STEPS.length - 1 ? "Concluir" : "Próxima etapa";
 
-  // Mostra a tela correspondente ao passo, por trás da janela
-  showPage(step.page);
+  // Mostra a tela da etapa atual por trás da janela
+  showPage(TOUR_STEPS[tourStep].page);
 }
 
 function nextTourStep() {
