@@ -22,7 +22,7 @@
 /* ---------- 1. Dados de exemplo e armazenamento ---------- */
 
 // Nome da "gaveta" do localStorage onde guardamos todos os dados
-const STORAGE_KEY = "eventhub_db_v7";
+const STORAGE_KEY = "eventhub_db_v8";
 
 // Credenciais fixas do login de demonstração
 const DEMO_EMAIL = "admin@eventhub.com";
@@ -44,7 +44,12 @@ function createSampleData() {
       { id: 3, name: "Workshop de Empreendedorismo", category: "Negócios", date: addDays(-5), time: "19:00", endDate: addDays(-5), endTime: "22:00", cep: "", location: "Auditório Municipal", number: "45", complement: "", city: "Itajaí, SC", latitude: -26.9078, longitude: -48.6619, capacity: 60, ticketType: "Gratuito", price: 0, paymentLink: "", featured: false, visibility: "Aberto ao público", status: "Publicado", description: "Workshop para novos empreendedores. Evento já realizado: aparece como Finalizado automaticamente.", weather: null },
       { id: 4, name: "Workshop de UX na Prática", category: "Design", date: addDays(6), time: "18:30", endDate: addDays(6), endTime: "21:30", cep: "", location: "Rua XV de Novembro", number: "88", complement: "Sala de Treinamento 2", city: "Joinville, SC", latitude: -26.3045, longitude: -48.8487, capacity: 3, ticketType: "Pago", price: 20, paymentLink: "", featured: false, visibility: "Privado (só convidados)", status: "Publicado", description: "Turma pequena, com apenas 3 vagas: evento lotado e com lista de espera.", weather: null },
       { id: 6, name: "Palestra Carreira em Tecnologia", category: "Educação", date: addDays(8), time: "19:00", endDate: addDays(8), endTime: "21:00", cep: "", location: "Rua São Paulo", number: "1000", complement: "Auditório", city: "Blumenau, SC", latitude: -26.9165, longitude: -49.0717, capacity: 80, ticketType: "Gratuito", price: 0, paymentLink: "", featured: false, visibility: "Aberto ao público", status: "Publicado", description: "Palestra gratuita e aberta ao público: aparece na agenda pública.", weather: null },
-      { id: 5, name: "Confraternização de Fim de Ano", category: "Outro", date: nextChristmas(), time: "20:00", endDate: nextChristmas(), endTime: "23:30", cep: "", location: "Salão de Eventos", number: "10", complement: "", city: "Blumenau, SC", capacity: 200, ticketType: "Gratuito", price: 0, paymentLink: "", featured: false, visibility: "Privado (só convidados)", status: "Rascunho", description: "Rascunho marcado no Natal (feriado) e ainda sem localização no mapa.", weather: null }
+      { id: 5, name: "Confraternização de Fim de Ano", category: "Outro", date: nextChristmas(), time: "20:00", endDate: nextChristmas(), endTime: "23:30", cep: "", location: "Salão de Eventos", number: "10", complement: "", city: "Blumenau, SC", capacity: 200, ticketType: "Gratuito", price: 0, paymentLink: "", featured: false, visibility: "Privado (só convidados)", status: "Rascunho", description: "Rascunho marcado no Natal (feriado) e ainda sem localização no mapa.", weather: null },
+      { id: 7, name: "Hackathon Corporativo", category: "Tecnologia", date: addDays(15), time: "08:00", endDate: addDays(16), endTime: "18:00", cep: "", location: "Parque Tecnológico", number: "2500", complement: "Galpão 3", city: "Joinville, SC", latitude: -26.2846, longitude: -48.8436, capacity: 100, ticketType: "Pago", price: 80, paymentLink: "https://www.mercadopago.com.br/", featured: true, visibility: "Aberto ao público", status: "Publicado", description: "Maratona de 2 dias: equipes criam soluções para desafios reais de empresas.", weather: null },
+      { id: 8, name: "Semana de Segurança da Informação", category: "Tecnologia", date: addDays(20), time: "09:00", endDate: addDays(22), endTime: "17:00", cep: "", location: "Centro de Eventos", number: "300", complement: "Auditório 1", city: "Florianópolis, SC", latitude: -27.5969, longitude: -48.5495, capacity: 250, ticketType: "Gratuito", price: 0, paymentLink: "", featured: false, visibility: "Aberto ao público", status: "Publicado", description: "Três dias de palestras sobre proteção de dados, LGPD e golpes digitais.", weather: null },
+      { id: 9, name: "Treinamento de Liderança", category: "Negócios", date: addDays(12), time: "08:30", endDate: addDays(12), endTime: "17:30", cep: "", location: "Hotel Plaza", number: "150", complement: "Sala Executiva", city: "Blumenau, SC", latitude: -26.9201, longitude: -49.0654, capacity: 25, ticketType: "Pago", price: 150, paymentLink: "https://www.mercadopago.com.br/", featured: false, visibility: "Privado (só convidados)", status: "Publicado", description: "Treinamento fechado para gestores das empresas-clientes.", weather: null },
+      { id: 10, name: "Meetup de Dados e IA", category: "Tecnologia", date: addDays(-15), time: "19:00", endDate: addDays(-15), endTime: "21:30", cep: "", location: "Coworking Hub", number: "77", complement: "", city: "Itajaí, SC", latitude: -26.9101, longitude: -48.6705, capacity: 40, ticketType: "Gratuito", price: 0, paymentLink: "", featured: false, visibility: "Aberto ao público", status: "Publicado", description: "Encontro já realizado sobre ciência de dados e inteligência artificial.", weather: null },
+      { id: 11, name: "Workshop de Excel Avançado", category: "Educação", date: addDays(25), time: "13:30", endDate: addDays(25), endTime: "17:30", cep: "", location: "Laboratório de Informática", number: "40", complement: "Sala 105", city: "Brusque, SC", latitude: -27.0977, longitude: -48.9175, capacity: 30, ticketType: "Pago", price: 60, paymentLink: "", featured: false, visibility: "Aberto ao público", status: "Rascunho", description: "Rascunho ainda em montagem: não aceita inscrições até ser publicado.", weather: null }
     ],
     participants: [
       { id: 1, name: "Mariana Costa", cpf: "111.222.333-44", email: "mariana@email.com", phone: "(47) 99911-2233" },
@@ -54,7 +59,23 @@ function createSampleData() {
       { id: 5, name: "Juliana Ramos", cpf: "555.666.777-88", email: "juliana@email.com", phone: "(47) 95555-6677" },
       { id: 6, name: "Rafael Lima", cpf: "666.777.888-99", email: "rafael@email.com", phone: "(48) 94466-7788" },
       { id: 7, name: "Beatriz Alves", cpf: "777.888.999-00", email: "beatriz@email.com", phone: "(47) 93377-8899" },
-      { id: 8, name: "Carlos Mendes", cpf: "888.999.000-11", email: "carlos@email.com", phone: "(47) 92288-9900" }
+      { id: 8, name: "Carlos Mendes", cpf: "888.999.000-11", email: "carlos@email.com", phone: "(47) 92288-9900" },
+      { id: 9, name: "Fernanda Gomes", cpf: "163.317.453-09", email: "fernanda.gomes@email.com", phone: "(48) 98899-1333" },
+      { id: 10, name: "Thiago Barbosa", cpf: "170.330.470-10", email: "thiago@email.com", phone: "(47) 98910-1370" },
+      { id: 11, name: "Camila Rocha", cpf: "177.343.487-11", email: "camila.rocha@email.com", phone: "(47) 98921-1407" },
+      { id: 12, name: "Bruno Carvalho", cpf: "184.356.504-12", email: "bruno@email.com", phone: "(48) 98932-1444" },
+      { id: 13, name: "Larissa Pinto", cpf: "191.369.521-13", email: "larissa.pinto@email.com", phone: "(47) 98943-1481" },
+      { id: 14, name: "Diego Santos", cpf: "198.382.538-14", email: "diego@email.com", phone: "(47) 98954-1518" },
+      { id: 15, name: "Patrícia Nunes", cpf: "205.395.555-15", email: "patricia@email.com", phone: "(48) 98965-1555" },
+      { id: 16, name: "Gabriel Teixeira", cpf: "212.408.572-16", email: "gabriel@email.com", phone: "(47) 98976-1592" },
+      { id: 17, name: "Vanessa Moreira", cpf: "219.421.589-17", email: "vanessa@email.com", phone: "(47) 98987-1629" },
+      { id: 18, name: "Eduardo Freitas", cpf: "226.434.606-18", email: "eduardo@email.com", phone: "(48) 98998-1666" },
+      { id: 19, name: "Aline Cardoso", cpf: "233.447.623-19", email: "aline@email.com", phone: "(47) 99009-1703" },
+      { id: 20, name: "Marcelo Ribeiro", cpf: "240.460.640-20", email: "marcelo@email.com", phone: "(47) 99020-1740" },
+      { id: 21, name: "Renata Azevedo", cpf: "247.473.657-21", email: "renata@email.com", phone: "(48) 99031-1777" },
+      { id: 22, name: "Felipe Castro", cpf: "254.486.674-22", email: "felipe@email.com", phone: "(47) 99042-1814" },
+      { id: 23, name: "Isabela Duarte", cpf: "261.499.691-23", email: "isabela@email.com", phone: "(47) 99053-1851" },
+      { id: 24, name: "Rodrigo Pires", cpf: "268.512.708-24", email: "rodrigo@email.com", phone: "(48) 99064-1888" }
     ],
     registrations: [
       // Tech Summit: confirmada aguardando, presente (certificado) e reativada
@@ -73,26 +94,82 @@ function createSampleData() {
       { id: 10, participantId: 2, eventId: 4, date: addDays(-1), status: "Lista de espera", checkedIn: false },
       { id: 11, participantId: 3, eventId: 4, date: addDays(0), status: "Lista de espera", checkedIn: false },
       // Tech Summit: cancelou e depois voltou atrás (reativada)
-      { id: 12, participantId: 5, eventId: 1, date: addDays(-7), status: "Confirmada", checkedIn: false, reactivatedOn: addDays(-1) }
+      { id: 12, participantId: 5, eventId: 1, date: addDays(-7), status: "Confirmada", checkedIn: false, reactivatedOn: addDays(-1) },
+      // Tech Summit: mais inscrições confirmadas e pendentes de pagamento
+      { id: 13, participantId: 9, eventId: 1, date: addDays(-8), status: "Confirmada", checkedIn: false },
+      { id: 14, participantId: 10, eventId: 1, date: addDays(-6), status: "Confirmada", checkedIn: false },
+      { id: 15, participantId: 11, eventId: 1, date: addDays(-4), status: "Pendente", checkedIn: false },
+      { id: 16, participantId: 12, eventId: 1, date: addDays(-2), status: "Confirmada", checkedIn: false },
+      { id: 17, participantId: 13, eventId: 1, date: addDays(-1), status: "Pendente", checkedIn: false },
+      // Design Experience
+      { id: 18, participantId: 14, eventId: 2, date: addDays(-5), status: "Confirmada", checkedIn: false },
+      { id: 19, participantId: 15, eventId: 2, date: addDays(-3), status: "Confirmada", checkedIn: false },
+      { id: 20, participantId: 16, eventId: 2, date: addDays(-1), status: "Pendente", checkedIn: false },
+      // Workshop de Empreendedorismo (já aconteceu): presenças e faltas
+      { id: 21, participantId: 17, eventId: 3, date: addDays(-14), status: "Confirmada", checkedIn: true },
+      { id: 22, participantId: 18, eventId: 3, date: addDays(-13), status: "Confirmada", checkedIn: true },
+      { id: 23, participantId: 19, eventId: 3, date: addDays(-10), status: "Confirmada", checkedIn: false },
+      { id: 24, participantId: 20, eventId: 3, date: addDays(-9), status: "Cancelada", checkedIn: false },
+      // Palestra Carreira em Tecnologia (gratuita): várias confirmadas
+      { id: 25, participantId: 1, eventId: 6, date: addDays(-4), status: "Confirmada", checkedIn: false },
+      { id: 26, participantId: 2, eventId: 6, date: addDays(-4), status: "Confirmada", checkedIn: false },
+      { id: 27, participantId: 21, eventId: 6, date: addDays(-3), status: "Confirmada", checkedIn: false },
+      { id: 28, participantId: 22, eventId: 6, date: addDays(-2), status: "Confirmada", checkedIn: false },
+      { id: 29, participantId: 23, eventId: 6, date: addDays(-1), status: "Confirmada", checkedIn: false },
+      { id: 30, participantId: 24, eventId: 6, date: addDays(0), status: "Cancelada", checkedIn: false },
+      // Hackathon Corporativo (pago, 2 dias)
+      { id: 31, participantId: 3, eventId: 7, date: addDays(-3), status: "Confirmada", checkedIn: false },
+      { id: 32, participantId: 9, eventId: 7, date: addDays(-2), status: "Pendente", checkedIn: false },
+      { id: 33, participantId: 14, eventId: 7, date: addDays(-2), status: "Confirmada", checkedIn: false },
+      { id: 34, participantId: 17, eventId: 7, date: addDays(-1), status: "Pendente", checkedIn: false },
+      // Semana de Segurança da Informação (gratuita, 3 dias)
+      { id: 35, participantId: 4, eventId: 8, date: addDays(-2), status: "Confirmada", checkedIn: false },
+      { id: 36, participantId: 10, eventId: 8, date: addDays(-2), status: "Confirmada", checkedIn: false },
+      { id: 37, participantId: 15, eventId: 8, date: addDays(-1), status: "Confirmada", checkedIn: false },
+      { id: 38, participantId: 18, eventId: 8, date: addDays(-1), status: "Confirmada", checkedIn: false },
+      { id: 39, participantId: 19, eventId: 8, date: addDays(0), status: "Confirmada", checkedIn: false },
+      // Treinamento de Liderança (privado e pago)
+      { id: 40, participantId: 11, eventId: 9, date: addDays(-2), status: "Confirmada", checkedIn: false },
+      { id: 41, participantId: 12, eventId: 9, date: addDays(-1), status: "Pendente", checkedIn: false },
+      // Meetup de Dados e IA (já aconteceu)
+      { id: 42, participantId: 13, eventId: 10, date: addDays(-20), status: "Confirmada", checkedIn: true },
+      { id: 43, participantId: 16, eventId: 10, date: addDays(-19), status: "Confirmada", checkedIn: true },
+      { id: 44, participantId: 20, eventId: 10, date: addDays(-18), status: "Confirmada", checkedIn: true },
+      { id: 45, participantId: 21, eventId: 10, date: addDays(-18), status: "Confirmada", checkedIn: false },
+      { id: 46, participantId: 22, eventId: 10, date: addDays(-17), status: "Cancelada", checkedIn: false }
       // Carlos Mendes (participante 8) não tem inscrição
     ],
     // Convidados dos eventos privados (o código do convite é gerado a partir dos ids)
     guests: [
       { id: 1, eventId: 4, name: "Gustavo Reis", email: "gustavo@email.com", status: "Convidado" },
-      { id: 2, eventId: 4, name: "Larissa Prado", email: "larissa@email.com", status: "Divulgação enviada" }
+      { id: 2, eventId: 4, name: "Larissa Prado", email: "larissa@email.com", status: "Divulgação enviada" },
+      { id: 3, eventId: 9, name: "Ricardo Almeida", email: "ricardo@email.com", status: "Convidado" },
+      { id: 4, eventId: 9, name: "Sônia Batista", email: "sonia@email.com", status: "Divulgação enviada" },
+      { id: 5, eventId: 9, name: "Camila Rocha", email: "camila.rocha@email.com", status: "Inscrito" }
     ],
     speakers: [
       { id: 1, name: "Camila Ferreira", role: "Especialista em inovação", bio: "Consultora de transformação digital.", eventId: 1 },
       { id: 2, name: "Rafael Mendes", role: "Product Designer", bio: "Atua com experiência do usuário.", eventId: 2 },
       { id: 3, name: "Fernanda Rocha", role: "UX Researcher", bio: "Pesquisa com usuários em produtos digitais.", eventId: 4 },
-      { id: 4, name: "João Pereira", role: "Empreendedor", bio: "Convidado ainda sem evento definido.", eventId: null }
+      { id: 4, name: "João Pereira", role: "Empreendedor", bio: "Convidado ainda sem evento definido.", eventId: null },
+      { id: 5, name: "Luana Martins", role: "Engenheira de Software", bio: "Mentora de times em hackathons.", eventId: 7 },
+      { id: 6, name: "André Kowalski", role: "Especialista em Segurança", bio: "Pesquisador em proteção de dados e LGPD.", eventId: 8 },
+      { id: 7, name: "Helena Prado", role: "Coach Executiva", bio: "Desenvolve líderes em empresas de tecnologia.", eventId: 9 },
+      { id: 8, name: "Marcos Vieira", role: "Cientista de Dados", bio: "Trabalha com IA aplicada a negócios.", eventId: 10 }
     ],
     sessions: [
       { id: 1, title: "Abertura e boas-vindas", date: addDays(3), time: "09:00", room: "Auditório principal", eventId: 1, speakerId: 1 },
       { id: 2, title: "O futuro da tecnologia", date: addDays(3), time: "10:00", room: "Auditório principal", eventId: 1, speakerId: 1 },
       { id: 3, title: "Painel com convidados", date: addDays(3), time: "14:00", room: "Sala 3", eventId: 1, speakerId: null },
       { id: 4, title: "Design centrado nas pessoas", date: addDays(10), time: "14:00", room: "Sala 2", eventId: 2, speakerId: 2 },
-      { id: 5, title: "Mão na massa: protótipos", date: addDays(6), time: "18:30", room: "Sala de Treinamento 2", eventId: 4, speakerId: 3 }
+      { id: 5, title: "Mão na massa: protótipos", date: addDays(6), time: "18:30", room: "Sala de Treinamento 2", eventId: 4, speakerId: 3 },
+      { id: 6, title: "Carreira em tecnologia: por onde começar", date: addDays(8), time: "19:00", room: "Auditório", eventId: 6, speakerId: null },
+      { id: 7, title: "Apresentação dos desafios", date: addDays(15), time: "08:30", room: "Galpão 3", eventId: 7, speakerId: 5 },
+      { id: 8, title: "Pitch das equipes", date: addDays(16), time: "15:00", room: "Galpão 3", eventId: 7, speakerId: null },
+      { id: 9, title: "LGPD na prática", date: addDays(20), time: "09:30", room: "Auditório 1", eventId: 8, speakerId: 6 },
+      { id: 10, title: "Como identificar golpes digitais", date: addDays(21), time: "10:00", room: "Auditório 1", eventId: 8, speakerId: 6 },
+      { id: 11, title: "Liderança e comunicação", date: addDays(12), time: "09:00", room: "Sala Executiva", eventId: 9, speakerId: 7 },
+      { id: 12, title: "IA generativa nos negócios", date: addDays(-15), time: "19:30", room: "Coworking Hub", eventId: 10, speakerId: 8 }
     ]
   };
 }
