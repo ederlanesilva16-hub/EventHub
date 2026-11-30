@@ -2337,3 +2337,163 @@ h3,
     visibility: visible;
   }
 }
+
+/* ---------- Login: visual do protótipo (Figma) ---------- */
+/* Fundo roxo com brilho, órbita decorativa e rodapé */
+.login-art {
+  position: relative;
+  overflow: hidden;
+  padding: 42px 9%;
+  background:
+    radial-gradient(circle at 70% 27%, #8e5cff 0, transparent 28%),
+    linear-gradient(145deg, #2f175a, #5c28ce 65%, #6e38ea);
+}
+
+.login-art .brand,
+.login-art-copy,
+.login-art-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.login-art .brand-mark {
+  background: linear-gradient(145deg, #7b4df4, #5427d7);
+  box-shadow: 0 7px 16px rgba(101, 54, 232, 0.23);
+}
+
+.brand-light > span:last-child > span {
+  color: #d9cbff;
+}
+
+.login-art .eyebrow {
+  color: #d5c6ff;
+  letter-spacing: 1.35px;
+}
+
+.login-art-copy {
+  margin-bottom: 0;
+}
+
+.login-art-copy h1 {
+  font-size: clamp(42px, 5vw, 68px);
+  line-height: 1.03;
+  letter-spacing: -3px;
+}
+
+.login-art-copy p {
+  max-width: 430px;
+  margin-top: 24px;
+  color: #d7cfea;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.login-art-footer {
+  color: #c2b4df;
+  font-size: 11px;
+}
+
+/* Círculos com o ícone do calendário no centro */
+.login-orbit {
+  position: absolute;
+  right: -130px;
+  bottom: 80px;
+  width: 430px;
+  height: 430px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 50%;
+}
+
+.login-orbit::before,
+.login-orbit::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 50%;
+}
+
+.login-orbit::before { inset: 55px; }
+.login-orbit::after { inset: 115px; }
+
+.login-orbit span {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: 74px;
+  height: 74px;
+  margin: -37px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
+  font-size: 26px;
+  backdrop-filter: blur(8px);
+}
+
+.login-orbit > i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #bda6ff;
+  box-shadow: 0 0 17px #ffffff;
+}
+
+.login-orbit > i:nth-of-type(1) { left: 32px; top: 98px; }
+.login-orbit > i:nth-of-type(2) { right: 60px; top: 60px; }
+.login-orbit > i:nth-of-type(3) { left: 82px; bottom: 33px; }
+
+/* Formulário */
+.login-form h2 {
+  font-size: 27px;
+}
+
+.login-form h2 + p {
+  margin: 7px 0 28px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.input-icon:focus-within {
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.login-links {
+  margin: 10px 0 20px;
+}
+
+#loginSubmit {
+  height: 46px;
+}
+
+/* Quadro "Acesso para demonstração" */
+.demo-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+  color: var(--muted);
+  text-align: left;
+}
+
+.demo-hint i {
+  color: var(--primary);
+  font-size: 16px;
+}
+
+.demo-hint b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+
+@media (min-width: 761px) {
+  .login-screen {
+    grid-template-columns: 0.95fr 1.05fr;
+  }
+}
