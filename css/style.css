@@ -962,7 +962,7 @@ textarea.auth-input {
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr); /* minmax(0,…) impede o painel de passar da tela no celular */
   gap: 18px;
   margin-bottom: 18px;
 }
@@ -987,6 +987,7 @@ textarea.auth-input {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  min-width: 0; /* deixa a barra encolher no celular */
   height: 100%;
 }
 
@@ -1008,7 +1009,7 @@ textarea.auth-input {
 }
 
 .bar-item small {
-  max-width: 80px;
+  max-width: 100%;
   overflow: hidden;
   color: var(--muted);
   font-size: 11px;
@@ -2053,7 +2054,7 @@ html.dark .switch-slider {
 
 
   .dashboard-grid {
-    grid-template-columns: 1.3fr 1fr;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
 
   .speakers-grid {
