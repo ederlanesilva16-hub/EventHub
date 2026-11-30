@@ -590,6 +590,7 @@
                 <button id="adPrint" class="btn btn-outline" type="button"><i class="bi bi-printer"></i> Imprimir / PDF</button>
                 <button id="adCopy" class="btn btn-outline" type="button"><i class="bi bi-clipboard"></i> Copiar texto</button>
                 <button id="adWhatsApp" class="btn btn-outline" type="button"><i class="bi bi-whatsapp"></i> WhatsApp</button>
+                <button id="adEmail" class="btn btn-outline" type="button"><i class="bi bi-envelope"></i> Enviar por e-mail</button>
               </div>
             </form>
 
@@ -1059,6 +1060,39 @@
     </div>
   </div>
 
+  <!-- Envio do anúncio por e-mail (lista digitada, importada ou participantes) -->
+  <div id="modal-ad-email" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-labelledby="adEmailTitle">
+      <div class="modal-header">
+        <h2 id="adEmailTitle">Enviar anúncio por e-mail</h2>
+        <button class="icon-btn" type="button" data-close="modal-ad-email" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <p id="adEmailInfo" class="note"></p>
+      <form id="adEmailForm" class="ad-email-form">
+        <div class="field">
+          <label for="adEmailList">E-mails (um por linha ou separados por vírgula)</label>
+          <textarea id="adEmailList" rows="6" placeholder="maria@email.com&#10;joao@email.com"></textarea>
+        </div>
+        <div class="field">
+          <label for="adEmailFile">Importar lista (.csv ou .txt)</label>
+          <input id="adEmailFile" type="file" accept=".csv,.txt">
+          <small class="field-help">Os e-mails encontrados no arquivo entram na lista acima.</small>
+        </div>
+        <div class="field">
+          <label class="check-label" for="adEmailParticipants">
+            <input id="adEmailParticipants" type="checkbox">
+            Incluir os participantes cadastrados
+          </label>
+        </div>
+        <p id="adEmailCount" class="note"></p>
+        <div class="modal-actions">
+          <button class="btn btn-outline" type="button" data-close="modal-ad-email">Cancelar</button>
+          <button id="adEmailSend" class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Enviar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Área onde aparecem as mensagens de sucesso e erro (RF14) -->
   <div id="toastArea" class="toast-area" aria-live="polite"></div>
 
@@ -1071,5 +1105,6 @@
   <script src="js/email-config.js"></script>
   <script src="js/integrations.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/ad-email.js"></script>
 </body>
 </html>
