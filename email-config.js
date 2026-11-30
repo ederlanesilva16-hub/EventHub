@@ -14,7 +14,7 @@
    ========================================================== */
 
 const EMAILJS_CONFIG = {
-  serviceId: "",
-  templateId: "",
-  publicKey: ""
+  serviceId: "service_brylb1s",
+  templateId: "template_t1998zi",
+  publicKey: "PJC8twG3N3xs3fxeH"
 };
