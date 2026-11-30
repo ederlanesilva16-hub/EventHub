@@ -875,6 +875,8 @@ function showApp() {
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("appShell").classList.remove("hidden");
   showPage("dashboard");
+  // Tour de primeiro acesso (js/tour-notifications.js)
+  if (typeof startTourIfFirstAccess === "function") startTourIfFirstAccess();
 }
 
 // Mostra nome, e-mail e iniciais de quem entrou no menu e no topo
@@ -2965,6 +2967,8 @@ function renderAll() {
   renderSpeakers();
   renderSchedule();
   renderReports();
+  // Notificações (js/tour-notifications.js): atualiza o sininho
+  if (typeof renderNotifications === "function") renderNotifications();
 }
 
 
