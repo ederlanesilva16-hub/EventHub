@@ -1,4 +1,5 @@
-# EventHub Corporate
+# EventHub 
+# Módulo: Corporate
 
 **Gestão inteligente de eventos corporativos.** O EventHub é um MVP web acadêmico que reúne, em uma interface, o planejamento de eventos, o controle de vagas e o acompanhamento de participantes.
 
