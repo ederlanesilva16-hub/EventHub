@@ -2066,3 +2066,10 @@ html.dark .switch-slider {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Janela de envio do anúncio por e-mail: campos com espaço entre si */
+.ad-email-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
