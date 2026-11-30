@@ -1106,21 +1106,22 @@
     </div>
   </div>
 
-  <!-- Tour de primeiro acesso: passo a passo do sistema -->
+  <!-- Tour de primeiro acesso: a jornada do sistema, etapa por etapa -->
   <div id="modal-tour" class="modal-backdrop hidden">
     <div class="modal tour-modal" role="dialog" aria-labelledby="tourTitle">
       <div class="modal-header">
-        <span class="eyebrow">PRIMEIRO ACESSO</span>
+        <div>
+          <span class="eyebrow">FLUXO DO EVENTO</span>
+          <h2 id="tourTitle">Jornada do sistema</h2>
+          <p class="note">Do planejamento aos resultados: siga as etapas ou abra a que precisar.</p>
+        </div>
         <button id="tourClose" class="icon-btn" type="button" aria-label="Fechar o tour"><i class="bi bi-x-lg"></i></button>
       </div>
-      <div id="tourIcon" class="tour-icon"></div>
-      <h2 id="tourTitle"></h2>
-      <p id="tourText"></p>
-      <div id="tourDots" class="tour-dots"></div>
+      <div id="journeyList" class="journey-list"></div>
       <div class="modal-actions">
         <button id="tourSkip" class="btn btn-outline" type="button">Pular tour</button>
         <button id="tourBack" class="btn btn-outline" type="button">Voltar</button>
-        <button id="tourNext" class="btn btn-primary" type="button">Próximo</button>
+        <button id="tourNext" class="btn btn-primary" type="button">Próxima etapa</button>
       </div>
     </div>
   </div>
