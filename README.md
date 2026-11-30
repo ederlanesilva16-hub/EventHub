@@ -36,7 +36,7 @@ O EventHub propõe centralizar essas tarefas: a pessoa organizadora entra no pai
 - Agenda pública (sem login) com eventos abertos ao público, destaque (anúncio) e compartilhamento no WhatsApp.
 - Inscrição pelo próprio participante: gratuito gera o ingresso na hora; pago fica pendente até o organizador confirmar o pagamento (link de pagamento externo).
 - Eventos privados com lista de convidados, código de acesso e envio da divulgação do evento por e-mail direto pelo sistema (EmailJS), com modelo em HTML e imagem do evento. Sem EmailJS configurado, o envio abre o programa de e-mail (`mailto:`).
-- Aba Anúncios: 3 modelos (Clássico, Minimalista e Com imagem) para montar o anúncio do evento, com cor, textos e QR Code; imprimir/salvar PDF, copiar o texto para redes sociais e compartilhar no WhatsApp.
+- Aba Anúncios: 3 modelos (Clássico, Minimalista e Com imagem) para montar o anúncio do evento, com cor, textos e QR Code; imprimir/salvar PDF, copiar o texto para redes sociais, compartilhar no WhatsApp e enviar por e-mail em massa (lista digitada, importada de .csv/.txt ou participantes cadastrados; até 50 por envio).
 
 ## Requisitos da atividade
 
@@ -80,7 +80,8 @@ A previsão da Open-Meteo cobre os próximos 16 dias, por coordenadas (latitude 
 
 1. Crie uma conta gratuita em emailjs.com e conecte seu e-mail em **Email Services**.
 2. Em **Email Templates**, crie um modelo: assunto `Divulgação: {{event_name}}`, destinatário `{{to_email}}` e, no conteúdo (editor de código), cole o HTML do arquivo `modelo-divulgacao-emailjs.html`.
-3. Copie o Service ID, o Template ID e a Public Key para `js/email-config.js`.
+3. Crie um segundo modelo para o anúncio: assunto `{{ad_headline}} {{ad_title}}`, destinatário `{{to_email}}` e o HTML do arquivo `modelo-anuncio-emailjs.html`.
+4. Copie o Service ID, os dois Template IDs (`templateId` e `adTemplateId`) e a Public Key para `js/email-config.js`.
 
 ## Fluxo demonstrável
 
