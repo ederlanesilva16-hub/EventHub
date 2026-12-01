@@ -220,6 +220,7 @@ let editingSessionId = null;
 // Guardam as tabelas do DataTables para podermos recriá-las
 let eventsTable = null;
 let participantsTable = null;
+let registrationsTable = null;
 
 // Textos do DataTables em português
 const TABLE_LANGUAGE = {
@@ -1729,6 +1730,11 @@ function deleteParticipant(participantId) {
 /* ---------- 10. Inscrições e check-in ---------- */
 
 function renderRegistrations() {
+  if (registrationsTable) {
+    registrationsTable.destroy();
+    registrationsTable = null;
+  }
+
   const active = getActiveRegistrations();
   const confirmed = active.filter(function (registration) {
     return registration.status === "Confirmada";
@@ -1751,7 +1757,7 @@ function renderRegistrations() {
       "<tr>" +
         "<td>" + escapeHTML(getParticipantName(registration.participantId)) + "</td>" +
         "<td>" + escapeHTML(getEventName(registration.eventId)) + "</td>" +
-        "<td>" + formatDate(registration.date) + "</td>" +
+        "<td data-order=\"" + escapeHTML(registration.date || "") + "\">" + formatDate(registration.date) + "</td>" +
         "<td>" + statusCell(registration) + "</td>" +
         "<td>" + checkinCell(registration) + "</td>" +
         "<td>" + actionButtons(registration) + "</td>" +
@@ -1769,6 +1775,17 @@ function renderRegistrations() {
   connectButtons(".btn-reactivate-registration", reactivateRegistration);
   connectButtons(".btn-ticket", showTicket);
   connectButtons(".btn-certificate", showCertificate);
+
+  registrationsTable = new DataTable("#registrationsTable", {
+    pageLength: 5,
+    lengthMenu: [5, 10, 25],
+    order: [],
+    autoWidth: false,
+    columnDefs: [
+      { targets: 5, orderable: false }
+    ],
+    language: TABLE_LANGUAGE
+  });
 }
 
 // Etiqueta de status + observação (posição na fila ou reativação)
